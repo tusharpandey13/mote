@@ -2,6 +2,7 @@ package dev.mote.remote.data
 
 import android.content.Context
 import dev.mote.remote.hid.Hid
+import dev.mote.remote.net.Remote
 import dev.mote.remote.hid.Mod
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -14,10 +15,12 @@ sealed interface Step {
     data class Chord(val mods: Int, val key: String) : Step
     data class Text(val text: String) : Step
     data class Delay(val ms: Long) : Step
+    /** Click at a normalised point (0..1) on the main display. Mote Helper hosts only. */
+    data class ClickAt(val x: Float, val y: Float) : Step
 }
 
 /**
- * A macro is a named list of steps. [Kind.SPACES] is the built-in gesture tile
+ * A macro is a named list of steps. [Kind.SPACES] is the built-in Spaces carousel
  * (hold + slide = ⌃←/⌃→, tap = ⌃↑) and has no steps.
  */
 data class Macro(
@@ -34,24 +37,57 @@ data class Macro(
 
     /** Chord shown under the tile name, e.g. "⌘⇧4". */
     val hint: String get() = when {
-        kind == Kind.SPACES -> "⌃← ⌃→"
+        kind == Kind.SPACES -> "swipe or tap a desktop"
         steps.size == 1 && steps[0] is Step.Chord -> (steps[0] as Step.Chord).let { Mod.glyphs(it.mods) + dev.mote.remote.hid.Key.label(it.key) }
+        steps.size == 1 && steps[0] is Step.ClickAt -> (steps[0] as Step.ClickAt).let { "click ${(it.x * 100).toInt()}%, ${(it.y * 100).toInt()}%" }
         else -> "${steps.size} steps"
     }
 }
 
 object Macros {
-    private const val VERSION = 1
+    /** 2: favourites follow design rev 3+ (Spaces only by default); see [migrate]. */
+    private const val VERSION = 2
 
+    /** The favourites every install had before v2: Spaces + Spotlight + Lock filled the 4-column strip. */
+    private val OLD_DEFAULT_FAVOURITES = setOf("spaces", "spotlight", "lock")
+
+    /** Revision 4 defaults: only Spaces is starred; esc left Media and lives here as "Escape". */
     val defaults: List<Macro> = listOf(
         Macro(id = "spaces", name = "Spaces", icon = "spaces", kind = Macro.Kind.SPACES, star = true),
-        Macro(id = "spotlight", name = "Spotlight", icon = "search", steps = listOf(Step.Chord(Mod.CMD, "space")), star = true),
-        Macro(id = "lock", name = "Lock", icon = "lock", steps = listOf(Step.Chord(Mod.CTRL or Mod.CMD, "q")), star = true, confirm = true),
-        Macro(id = "mission", name = "Mission Control", icon = "apps", steps = listOf(Step.Chord(Mod.CTRL, "up"))),
+        Macro(id = "spotlight", name = "Spotlight", icon = "search", steps = listOf(Step.Chord(Mod.CMD, "space"))),
+        Macro(id = "escape", name = "Escape", icon = "escape", steps = listOf(Step.Chord(0, "esc"))),
+        Macro(id = "mission", name = "Mission Control", icon = "windows", steps = listOf(Step.Chord(Mod.CTRL, "up"))),
         Macro(id = "shot", name = "Screenshot area", icon = "camera", steps = listOf(Step.Chord(Mod.CMD or Mod.SHIFT, "4")), pointer = true),
+        Macro(id = "safari", name = "Open Safari", icon = "apps", steps = listOf(Step.Chord(Mod.CMD, "space"), Step.Delay(250), Step.Text("Safari"), Step.Delay(150), Step.Chord(0, "return"))),
+        Macro(id = "lock", name = "Lock", icon = "lock", steps = listOf(Step.Chord(Mod.CTRL or Mod.CMD, "q")), confirm = true),
+        Macro(id = "forcequit", name = "Force quit", icon = "power", steps = listOf(Step.Chord(Mod.ALT or Mod.CMD, "esc"))),
+        Macro(id = "hideothers", name = "Hide others", icon = "windows", steps = listOf(Step.Chord(Mod.ALT or Mod.CMD, "h"))),
     )
 
-    fun flow(c: Context): Flow<List<Macro>> = Prefs.macrosJson(c).map { it?.let(::decode) ?: defaults }
+    fun flow(c: Context): Flow<List<Macro>> = Prefs.macrosJson(c).map { it?.let(::load) ?: defaults }
+
+    /** Decodes stored JSON and applies [migrate] for older format versions. */
+    fun load(json: String): List<Macro>? {
+        val list = decode(json) ?: return null
+        val v = runCatching { JSONObject(json).optInt("v", 1) }.getOrDefault(1)
+        return if (v < 2) migrate(list) else list
+    }
+
+    /**
+     * v1 -> v2: if the stored favourites are still exactly the old defaults, keep only Spaces starred
+     * (the strip then shows the "+ Add favourite" slot, so newly starred macros appear) and add the
+     * Escape macro that replaced Media's esc cap. Any other favourites are the user's choice: untouched.
+     * Applied on every read of a v1 list; the next save writes v2, which is never migrated again.
+     */
+    fun migrate(list: List<Macro>): List<Macro> {
+        if (list.filter { it.star }.map { it.id }.toSet() != OLD_DEFAULT_FAVOURITES) return list
+        val out = list.map { if (it.id == "spaces") it else it.copy(star = false) }.toMutableList()
+        if (out.none { it.id == "escape" }) {
+            val esc = defaults.first { it.id == "escape" }
+            out.add((out.indexOfFirst { it.id == "spotlight" } + 1).coerceIn(0, out.size), esc)
+        }
+        return out
+    }
 
     suspend fun save(c: Context, list: List<Macro>) = Prefs.setMacrosJson(c, encode(list))
 
@@ -68,6 +104,7 @@ object Macros {
         is Step.Chord -> JSONObject().put("t", "chord").put("mods", JSONArray(Mod.toNames(s.mods))).put("key", s.key)
         is Step.Text -> JSONObject().put("t", "text").put("s", s.text)
         is Step.Delay -> JSONObject().put("t", "delay").put("ms", s.ms)
+        is Step.ClickAt -> JSONObject().put("t", "clickAt").put("x", s.x.toDouble()).put("y", s.y.toDouble())
     }
 
     fun decode(json: String): List<Macro>? = runCatching {
@@ -92,17 +129,19 @@ object Macros {
         "key" -> Step.Chord(0, o.getString("key"))
         "text" -> Step.Text(o.getString("s"))
         "delay" -> Step.Delay(o.getLong("ms"))
+        "clickAt" -> Step.ClickAt(o.getDouble("x").toFloat().coerceIn(0f, 1f), o.getDouble("y").toFloat().coerceIn(0f, 1f))
         else -> null
     }
 
-    /** Runs the steps in order; cancellable between steps. Returns skipped character count. */
+    /** Runs the steps on the active transport; cancellable between steps. Returns the skipped count (characters, or clicks on a Bluetooth host). */
     suspend fun run(m: Macro): Int {
-        Hid.setMods(Hid.Mods())
+        Remote.setMods(Hid.Mods())
         var skipped = 0
         for (s in m.steps) when (s) {
-            is Step.Chord -> { Hid.tapAwait(s.key, s.mods); delay(10) }
-            is Step.Text -> skipped += Hid.typeText(s.text)
+            is Step.Chord -> { Remote.tapAwait(s.key, s.mods); delay(10) }
+            is Step.Text -> skipped += Remote.typeText(s.text)
             is Step.Delay -> delay(s.ms)
+            is Step.ClickAt -> { if (!Remote.clickAt(s.x, s.y)) skipped++; delay(10) }
         }
         return skipped
     }

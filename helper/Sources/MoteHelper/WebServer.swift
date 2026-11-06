@@ -22,11 +22,13 @@ final class WebServer {
         params.allowLocalEndpointReuse = true
         params.prohibitedInterfaceTypes = [.cellular]
         let l = try NWListener(using: params, on: NWEndpoint.Port(rawValue: hub.config.port)!)
-        l.service = NWListener.Service(name: Host.computerName, type: "_mote._tcp")
-        l.stateUpdateHandler = { [weak self] st in
+        // TXT: id = stable hostId (match saved hosts without connecting), v = protocol major.
+        l.service = NWListener.Service(name: Host.computerName, type: "_mote._tcp", domain: nil,
+                                       txtRecord: NWTXTRecord(["id": hub.settings.hostId, "v": "1"]))
+        l.stateUpdateHandler = { [weak self, weak l] st in
             guard let self else { return }
             switch st {
-            case .ready: self.status = "listening on :\(self.hub.config.port)"
+            case .ready: self.status = "listening on :\(l?.port?.rawValue ?? self.hub.config.port)"   // real port with --port 0
             case .failed(let e): self.status = "failed: \(e)"
             default: break
             }
@@ -39,7 +41,7 @@ final class WebServer {
     }
 
     private func accept(_ c: NWConnection) {
-        guard case .hostPort(let host, _) = c.endpoint, isLocalAddress(host) else {
+        guard case .hostPort(let host, _) = c.endpoint, isLocalAddress(host, tailnet: hub.settings.allowTailscale) else {
             log("wifi: refused non-LAN peer \(c.endpoint)")
             c.cancel(); return
         }
@@ -50,8 +52,14 @@ final class WebServer {
             c.cancel(); return
         }
         let h = HTTPConnection(conn: c, peer: peer, server: self)
+        h.tailnet = !isLocalAddress(host, tailnet: false)
         conns[ObjectIdentifier(h)] = h
         h.start()
+    }
+
+    /// Turning "Allow Tailscale connections" off also drops the tailnet peers already connected.
+    func dropTailnetPeers() {
+        for h in conns.values where h.tailnet { h.conn.cancel() }
     }
 
     fileprivate func finished(_ h: HTTPConnection) { conns[ObjectIdentifier(h)] = nil }
@@ -73,18 +81,23 @@ final class WebServer {
 private final class HTTPConnection {
     let conn: NWConnection
     let peer: String
+    var tailnet = false   // peer is in a Tailscale range (only accepted while the toggle is on)
     unowned let server: WebServer
     private var buf = Data()
     private var session: Session?
     private var wsMessage = Data()
     private var done = false
+    private var unsent = 0                 // WebSocket bytes queued on the connection, not yet taken by the kernel
+    static let maxUnsent = 1 << 20
 
     init(conn: NWConnection, peer: String, server: WebServer) { self.conn = conn; self.peer = peer; self.server = server }
 
     func start() {
         conn.stateUpdateHandler = { [weak self] st in
             switch st {
-            case .failed, .cancelled: self?.finish()
+            // A failed connection (e.g. peer RST) still holds its socket until it is cancelled.
+            case .failed: self?.conn.cancel()
+            case .cancelled: self?.finish()
             default: break
             }
         }
@@ -147,11 +160,7 @@ private final class HTTPConnection {
     }
 
     private func hostAllowed(_ hostHeader: String) -> Bool {
-        var h = hostHeader.lowercased()
-        if h.hasPrefix("[") { return h.contains("]") }                     // IPv6 literal
-        if let i = h.lastIndex(of: ":") { h = String(h[..<i]) }
-        if h == "localhost" || h.hasSuffix(".local") { return true }
-        return IPv4Address(h) != nil
+        hostHeaderAllowed(hostHeader, tailnet: server.hubRef.settings.allowTailscale)
     }
 
     private func respond(_ code: Int, _ reason: String, type: String = "text/plain; charset=utf-8", body: Data? = nil, length: Int? = nil, host: String = "") {
@@ -194,7 +203,7 @@ private final class HTTPConnection {
         let accept = Data(Insecure.SHA1.hash(data: Data((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").utf8))).base64EncodedString()
         let resp = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: \(accept)\r\n\r\n"
         conn.send(content: Data(resp.utf8), completion: .contentProcessed { _ in })
-        let s = Session(hub: server.hubRef, transport: "Wi-Fi", peer: peer,
+        let s = Session(hub: server.hubRef, transport: tailnet ? "Tailscale" : "Wi-Fi", peer: peer,
                         send: { [weak self] d in self?.sendFrame(opcode: 1, payload: d) },
                         close: { [weak self] in self?.sendFrame(opcode: 8, payload: Data([0x03, 0xE8])); self?.conn.cancel() })
         session = s
@@ -238,10 +247,18 @@ private final class HTTPConnection {
     }
 
     private func sendFrame(opcode: UInt8, payload: Data) {
+        guard !done else { return }
         var h = Data([0x80 | opcode])
         if payload.count < 126 { h.append(UInt8(payload.count)) }
         else if payload.count <= 0xffff { h.append(126); h.append(UInt8(payload.count >> 8)); h.append(UInt8(payload.count & 0xff)) }
         else { h.append(127); for i in (0..<8).reversed() { h.append(UInt8((UInt64(payload.count) >> (UInt64(i) * 8)) & 0xff)) } }
-        conn.send(content: h + payload, completion: .contentProcessed { _ in })
+        // A peer that doesn't read (e.g. floods pings) would make NWConnection queue replies without bound.
+        let n = h.count + payload.count
+        unsent += n
+        guard unsent <= HTTPConnection.maxUnsent else {
+            log("wifi: \(peer) isn't reading replies, closing")
+            conn.cancel(); return
+        }
+        conn.send(content: h + payload, completion: .contentProcessed { [weak self] _ in self?.unsent -= n })
     }
 }

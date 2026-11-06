@@ -46,6 +46,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.shadow
@@ -76,6 +81,9 @@ import kotlinx.coroutines.launch
 /** Whether a host is connected; controls that need it are dimmed and reject taps otherwise. */
 val LocalLinked = compositionLocalOf { false }
 
+/** Persisted Settings / Haptics choices (menu sheet). */
+val LocalSettings = compositionLocalOf { dev.mote.remote.data.UiSettings() }
+
 object T {
     val caps = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp)
     val label = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
@@ -83,6 +91,7 @@ object T {
     val key = TextStyle(fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
     val keyS = TextStyle(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
     val title = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
+    val headline = TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
     val body = TextStyle(fontSize = 15.sp, lineHeight = 22.sp)
 }
 
@@ -109,6 +118,10 @@ fun Cap(
     onLongPress: (() -> Unit)? = null,
     onRelease: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+    /** Called once per press with true on lift, false on cancel (after [onRelease]). */
+    onUp: ((lifted: Boolean) -> Unit)? = null,
+    /** Accessibility click when the visual gesture isn't a plain click (defaults to [onClick] or [onDown]). */
+    a11yClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val c = LocalMote.current
@@ -121,6 +134,8 @@ fun Cap(
     val click by rememberUpdatedState(onClick)
     val long by rememberUpdatedState(onLongPress)
     val release by rememberUpdatedState(onRelease)
+    val upCb by rememberUpdatedState(onUp)
+    val a11y by rememberUpdatedState(a11yClick)
     val en by rememberUpdatedState(enabled)
     val rep by rememberUpdatedState(repeat)
     val hap by rememberUpdatedState(haptic)
@@ -128,8 +143,7 @@ fun Cap(
     val depth by animateFloatAsState(if (down0) 1f else 0f, Motion.press, label = "press")
     Box(
         modifier
-            .then(if (flat && depth == 0f) Modifier.clip(shape) else Modifier.raised(shape, down0, tone, depth))
-            .then(if (fill > 0f) Modifier.drawBehind { drawRect(Brush.verticalGradient(listOf(c.modTop, c.modBot)), alpha = fill) } else Modifier)
+            // input and semantics sit outside the press transform (scale 0.96), so the hit area stays full size
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown()
@@ -155,14 +169,17 @@ fun Cap(
                     job?.cancel()
                     pressed = false
                     release?.invoke()
+                    upCb?.invoke(up != null)
                     if (up != null && !longFired) click?.invoke()
                 }
             }
             .semantics {
                 role = Role.Button
                 description?.let { contentDescription = it }
-                onClick { (click ?: down)?.invoke(); true }
-            },
+                onClick { (a11y ?: click ?: down)?.invoke(); true }
+            }
+            .then(if (flat && depth == 0f) Modifier.clip(shape) else Modifier.raised(shape, down0, tone, depth))
+            .then(if (fill > 0f) Modifier.drawBehind { drawRect(Brush.verticalGradient(listOf(c.modTop, c.modBot)), alpha = fill) } else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.alpha(if (enabled) 1f else 0.38f), contentAlignment = Alignment.Center) { content() }
@@ -200,44 +217,91 @@ fun Led(color: Color, pulse: Boolean) {
     }
 }
 
-/** Device selector pill: LED, host name, chevron. */
+/** Wordmark LED state, from the active transport's real link. */
+enum class LinkLight { UNLIT, CONNECTING, LIT }
+
 @Composable
-fun DevicePill(s: HidState, onClick: () -> Unit) {
-    val c = LocalMote.current
-    val searching = !s.isConnected && s.selected != null && s.phase == dev.mote.remote.hid.Phase.READY
-    val led = when {
-        s.isConnected -> c.linkOk
-        searching || s.phase == dev.mote.remote.hid.Phase.REGISTERING -> c.linkWait
-        else -> c.linkBad
-    }
-    val name = s.connected?.name ?: s.selected?.name ?: "Choose a device"
-    Cap(
-        Modifier.height(40.dp).widthIn(max = 250.dp),
-        shape = RoundedCornerShape(50),
-        needsLink = false,
-        description = "Device: $name. Tap to choose",
-        onClick = onClick,
-    ) {
-        Row(Modifier.padding(start = 14.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Led(led, searching)
-            Spacer(Modifier.size(10.dp))
-            Text(name, style = T.label, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Spacer(Modifier.size(4.dp))
-            MIcon("chevDown", c.muted, size = 20.dp)
-        }
+fun linkLight(): LinkLight {
+    val linked = LocalLinked.current // real link of the active transport (or the debug demo)
+    val s by dev.mote.remote.hid.Hid.state.collectAsState()
+    val active by dev.mote.remote.net.Net.active.collectAsState()
+    val ws by dev.mote.remote.net.Net.wsStatus.collectAsState()
+    return when {
+        linked -> LinkLight.LIT
+        active is dev.mote.remote.net.WsTransport ->
+            if (ws is dev.mote.remote.net.WsStatus.Connecting) LinkLight.CONNECTING else LinkLight.UNLIT
+        !s.isConnected && s.selected != null && !s.unpaired && s.phase == dev.mote.remote.hid.Phase.READY -> LinkLight.CONNECTING
+        s.phase == dev.mote.remote.hid.Phase.REGISTERING -> LinkLight.CONNECTING
+        else -> LinkLight.UNLIT
     }
 }
 
-/** "MOTE" debossed into the chassis: dark edge above, light highlight below. */
+private val LedEasing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+/**
+ * "MOTE" (Unbounded Black 19sp, tracking 2.5) as an LED (rev 6 #61/#64): an unlit grey deboss when
+ * disconnected; lit blue with three stacked glows when connected; the unlit mark pulses towards dim
+ * blue (1600 ms, reversing) while connecting. Lit/unlit cross-fade in 400 ms. Drawn natively so each
+ * glow is the text with a BlurMaskFilter; paints are cached, the animation only redraws.
+ */
 @Composable
 fun WordmarkText() {
     val c = LocalMote.current
-    val style = TextStyle(fontFamily = Wordmark, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 3.sp)
-    Box {
-        Text("MOTE", style = style, color = if (c.dark) Color.Black.copy(alpha = 0.75f) else Color(0x5914202A), modifier = Modifier.offset(y = (-1).dp))
-        Text("MOTE", style = style, color = c.hi, modifier = Modifier.offset(y = 1.dp))
-        Text("MOTE", style = style, color = c.engrave)
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val state = linkLight()
+    val reduced = reducedMotion()
+    val lit = animateFloatAsState(if (state == LinkLight.LIT) 1f else 0f, tween(400, easing = LedEasing), label = "led")
+    val pulse = if (state == LinkLight.CONNECTING && !reduced) {
+        rememberInfiniteTransition(label = "ledPulse").animateFloat(
+            0f, 1f, infiniteRepeatable(tween(1600, easing = androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse), label = "p",
+        )
+    } else remember(state) { mutableStateOf(if (state == LinkLight.CONNECTING) 0.5f else 0f) }
+    val base = remember(density) {
+        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(ctx, dev.mote.remote.R.font.unbounded_black)
+            textSize = with(density) { 19.sp.toPx() }
+            letterSpacing = 2.5f / 19f
+        }
     }
+    val text = "MOTE"
+    val fm = base.fontMetrics
+    val wPx = base.measureText(text); val hPx = fm.descent - fm.ascent
+    Box(
+        Modifier
+            .size(with(density) { wPx.toDp() }, with(density) { hPx.toDp() })
+            .semantics { contentDescription = "Mote, " + state.name.lowercase() }
+            .drawWithCache {
+                val y = -fm.ascent
+                val one = 1.dp.toPx()
+                val glows = c.led.glows.map { (blur, col) ->
+                    android.graphics.Paint(base).apply {
+                        maskFilter = android.graphics.BlurMaskFilter(blur * density.density, android.graphics.BlurMaskFilter.Blur.NORMAL)
+                        color = col.toArgb()
+                    } to col.alpha
+                }
+                val paint = android.graphics.Paint(base)
+                onDrawBehind {
+                    val l = lit.value
+                    val p = pulse.value
+                    drawIntoCanvas { cv ->
+                        val nc = cv.nativeCanvas
+                        // unlit deboss: dark edge above, light edge below
+                        if (l < 1f) {
+                            paint.color = c.engraveDark.copy(alpha = c.engraveDark.alpha * (1 - l)).toArgb(); nc.drawText(text, 0f, y - one, paint)
+                            paint.color = c.engraveLight.copy(alpha = c.engraveLight.alpha * (1 - l)).toArgb(); nc.drawText(text, 0f, y + one, paint)
+                        }
+                        if (l > 0f) {
+                            for ((g, a) in glows) { g.alpha = (a * l * 255).toInt(); nc.drawText(text, 0f, y, g) }
+                            paint.color = c.led.edge.copy(alpha = c.led.edge.alpha * l).toArgb(); nc.drawText(text, 0f, y - one, paint)
+                        }
+                        val unlitFill = androidx.compose.ui.graphics.lerp(c.engrave, c.led.pulse, p)
+                        paint.color = androidx.compose.ui.graphics.lerp(unlitFill, c.led.fill, l).toArgb()
+                        nc.drawText(text, 0f, y, paint)
+                    }
+                }
+            },
+    )
 }
 
 enum class Mode(val label: String, val icon: String) {

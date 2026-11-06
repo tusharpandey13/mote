@@ -2,7 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-feature android:name="android.hardware.bluetooth" android:required="true" />
+    <!-- Not required: without Bluetooth HID the app still works over Wi-Fi / Tailscale with Mote Helper. -->
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
 
     <!-- API 28-30 -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
@@ -17,23 +18,45 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Mote Helper over Wi-Fi / Tailscale. NSD needs no NEARBY_WIFI_DEVICES (that gates Wi-Fi scans,
+         P2P and Aware, not NsdManager); the multicast lock is held only while the host picker scans. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- WifiLock (low-latency mode) while a helper host is on screen -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Package visibility (API 30+): detect Tailscale and send its CONNECT_VPN broadcast / launch it. -->
+    <queries>
+        <package android:name="com.tailscale.ipn" />
+    </queries>
 
     <!-- supportsRtl=false: the remote maps physical Mac controls (mouse L/R, prev/next, vol -/+,
          d-pad, Spaces slide) and the UI is English-only, so an RTL system locale must not mirror it. -->
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="false"
+        android:usesCleartextTraffic="true"
         android:theme="@style/Theme.Mote">
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- mote://pair?h=<host:port>&code=…&id=…&ts=… from the helper's pairing page (docs/protocol.md 1.1) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mote" android:host="pair" />
             </intent-filter>
         </activity>
         <service

@@ -1,10 +1,18 @@
 package dev.mote.remote.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -48,8 +56,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.mote.remote.data.Macro
 import dev.mote.remote.data.Step
+import dev.mote.remote.net.Remote
 import dev.mote.remote.hid.Hid
 import dev.mote.remote.hid.Key
 import dev.mote.remote.hid.Mod
@@ -62,34 +72,40 @@ import dev.mote.remote.ui.theme.well
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 @Composable
 fun MacrosScreen(macros: List<Macro>, run: (Macro) -> Unit, save: (List<Macro>) -> Unit) {
     val c = LocalMote.current
     var editMode by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Macro?>(null) }
+    var spacesSheet by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
-        SectionHead("Macros") {
-            Text(if (editMode) "DONE" else "EDIT", style = T.caps, color = if (editMode) c.accent else c.subtle,
-                modifier = Modifier.clickable { editMode = !editMode }.padding(4.dp))
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Macros", style = T.headline, color = c.ink, modifier = Modifier.weight(1f))
+            EditCap(if (editMode) "Done" else "Edit", active = editMode) { editMode = !editMode }
         }
-        Spacer(Modifier.height(8.dp))
+        Text(
+            if (editMode) "Tap a tile to edit it; tap a star to add or remove it from Media."
+            else "Tap to run. Spaces opens a desktop carousel. Use Edit to change or star.",
+            style = T.body, color = c.muted,
+        )
+        Spacer(Modifier.height(12.dp))
         LazyVerticalGrid(
             GridCells.Fixed(3),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 12.dp),
             modifier = Modifier.weight(1f),
         ) {
             items(macros, key = { it.id }, span = { GridItemSpan(if (it.kind == Macro.Kind.SPACES) 2 else 1) }) { m ->
-                Box(Modifier.height(88.dp)) {
+                Box(Modifier.height(96.dp)) {
                     when {
                         editMode -> Cap(Modifier.fillMaxSize(), RoundedCornerShape(20.dp), needsLink = false, haptic = Haptic.TICK,
                             description = "Edit ${m.name}", onClick = { editing = m }) { TileFace(m, compact = false, editing = true) }
-                        m.kind == Macro.Kind.SPACES -> SpacesTile(Modifier.fillMaxSize(), compact = false)
+                        m.kind == Macro.Kind.SPACES -> SpacesTile(Modifier.fillMaxSize()) { spacesSheet = true }
                         else -> MacroTile(m, Modifier.fillMaxSize(), compact = false, onRun = run)
                     }
-                    if (m.star || editMode) {
+                    run {
                         Box(Modifier.align(Alignment.TopEnd).size(40.dp).let {
                             if (editMode) it.clickable { save(macros.map { x -> if (x.id == m.id) x.copy(star = !x.star) else x }) } else it
                         }, contentAlignment = Alignment.Center) {
@@ -100,13 +116,19 @@ fun MacrosScreen(macros: List<Macro>, run: (Macro) -> Unit, save: (List<Macro>) 
                 }
             }
             item(key = "+") {
-                Cap(Modifier.height(88.dp), RoundedCornerShape(20.dp), needsLink = false, haptic = Haptic.TICK, description = "New macro",
-                    onClick = { editing = Macro(name = "", icon = "apps") }) {
-                    MIcon("plus", c.muted, size = 28.dp)
+                Cap(Modifier.height(96.dp), RoundedCornerShape(20.dp), needsLink = false, haptic = Haptic.TICK, description = "New macro",
+                    flat = true, onClick = { editing = Macro(name = "", icon = "apps") }) {
+                    Box(Modifier.fillMaxSize().well(RoundedCornerShape(20.dp), fill = false), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            MIcon("plus", c.muted, size = 28.dp)
+                            Text("New macro", style = T.label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = c.muted)
+                        }
+                    }
                 }
             }
         }
     }
+    if (spacesSheet) MoteSheet(onDismiss = { spacesSheet = false }) { close -> SpacesSheet(onClose = close) }
     editing?.let { target ->
         val isNew = macros.none { it.id == target.id }
         MoteSheet(onDismiss = { editing = null }) { close ->
@@ -128,11 +150,12 @@ private fun TileFace(m: Macro, compact: Boolean, editing: Boolean = false, armed
             Text(if (armed) "Tap again" else m.name, style = T.small, color = if (armed) c.danger else c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     } else {
-        Column(Modifier.fillMaxSize().padding(12.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
             MIcon(if (editing) "edit" else m.icon, if (armed) c.danger else c.ink, size = 24.dp)
             Spacer(Modifier.weight(1f))
-            Text(if (armed) "Tap again" else m.name, style = T.label, color = if (armed) c.danger else c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(m.hint, style = T.keyS, color = c.muted, maxLines = 1)
+            Text(if (armed) "Tap again" else m.name, style = T.label.copy(fontSize = 16.sp, lineHeight = 18.sp), color = if (armed) c.danger else c.ink,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(m.hint, style = T.body.copy(fontSize = 14.sp, lineHeight = 16.sp), color = c.muted, maxLines = 1)
         }
     }
 }
@@ -160,64 +183,16 @@ fun MacroTile(m: Macro, modifier: Modifier, compact: Boolean, onRun: (Macro) -> 
     ) { TileFace(m, compact, armed = armed) }
 }
 
-/** Spaces gesture tile: hold and slide sends ⌃← / ⌃→ (one step per 32dp), tap sends ⌃↑. */
+/** Spaces tile in the Macros grid (rev 6 #60): opens the Spaces carousel in a bottom sheet. */
 @Composable
-fun SpacesTile(modifier: Modifier, compact: Boolean) {
+fun SpacesTile(modifier: Modifier, onOpen: () -> Unit) {
     val c = LocalMote.current
-    val h = haptics()
-    val linked by rememberUpdatedState(LocalLinked.current)
-    var pressed by remember { mutableStateOf(false) }
-    var dir by remember { mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
-    val nudge = remember { Animatable(0f) } // content follows the finger a little, springs back
-    val dirTint by animateFloatAsState(if (dir != 0) 1f else 0f, Motion.effectFast(), label = "dir")
-    val step = with(LocalDensity.current) { 32.dp.toPx() }
-    val slop = with(LocalDensity.current) { 8.dp.toPx() }
-    Box(
-        modifier
-            .raised(RoundedCornerShape(if (compact) 16.dp else 20.dp), pressed)
-            .semantics { contentDescription = "Spaces: slide to switch, tap for Mission Control" }
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    if (!linked) { h(Haptic.REJECT); waitForUpOrCancellation(); return@awaitEachGesture }
-                    pressed = true; h(Haptic.CLICK)
-                    var anchor = down.position.x
-                    var moved = false
-                    while (true) {
-                        val ev = awaitPointerEvent()
-                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!ch.pressed) break
-                        if (abs(ch.position.x - down.position.x) > slop) moved = true
-                        val dx = ch.position.x - anchor
-                        if (abs(dx) >= step) {
-                            val right = dx > 0
-                            Hid.tap(if (right) "right" else "left", Mod.CTRL)
-                            h(Haptic.TICK); dir = if (right) 1 else -1
-                            anchor += if (right) step else -step
-                        }
-                        val follow = ((ch.position.x - anchor) * 0.35f).coerceIn(-step * 0.35f, step * 0.35f)
-                        scope.launch { nudge.snapTo(follow) }
-                        ch.consume()
-                    }
-                    if (!moved) Hid.tap("up", Mod.CTRL)
-                    pressed = false; dir = 0
-                    scope.launch { nudge.animateTo(0f, Motion.spatialFast()) }
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp).offset { IntOffset(nudge.value.roundToInt(), 0) },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MIcon("chevLeft", if (dir < 0) lerp(c.muted, c.accent, dirTint) else c.muted, size = 20.dp)
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                MIcon("spaces", c.ink, size = if (compact) 20.dp else 24.dp)
-                Text("Spaces", style = T.small, color = c.ink)
-                Text("hold & slide", style = T.caps, color = c.subtle)
-            }
-            MIcon("chevRight", if (dir > 0) lerp(c.muted, c.accent, dirTint) else c.muted, size = 20.dp)
+    Cap(modifier, RoundedCornerShape(20.dp), needsLink = false, description = "Spaces: choose a desktop", onClick = onOpen) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
+            MIcon("spaces", c.ink, size = 24.dp)
+            Spacer(Modifier.weight(1f))
+            Text("Spaces", style = T.label.copy(fontSize = 16.sp, lineHeight = 18.sp), color = c.ink)
+            Text("swipe or tap a desktop", style = T.body.copy(fontSize = 14.sp, lineHeight = 16.sp), color = c.muted, maxLines = 1)
         }
     }
 }
@@ -239,7 +214,8 @@ private fun Field(value: String, placeholder: String, onChange: (String) -> Unit
     val c = LocalMote.current
     Box(Modifier.fillMaxWidth().height(52.dp).well(RoundedCornerShape(14.dp)).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
         if (value.isEmpty()) Text(placeholder, style = T.body, color = c.subtle)
-        BasicTextField(value, onChange, singleLine = true, textStyle = T.body.copy(color = c.ink), cursorBrush = SolidColor(c.accent), modifier = Modifier.fillMaxWidth())
+        BasicTextField(value, onChange, singleLine = true, textStyle = T.body.copy(color = c.ink), cursorBrush = SolidColor(c.accent),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = placeholder })
     }
 }
 
@@ -248,7 +224,12 @@ private fun Field(value: String, placeholder: String, onChange: (String) -> Unit
 private fun MacroEditor(initial: Macro, isNew: Boolean, onSave: (Macro) -> Unit, onDelete: (() -> Unit)?) {
     val c = LocalMote.current
     val chord0 = initial.steps.singleOrNull() as? Step.Chord
-    val chordEditable = initial.kind == Macro.Kind.STEPS && (initial.steps.isEmpty() || chord0 != null)
+    val click0 = initial.steps.singleOrNull() as? Step.ClickAt
+    val chordEditable = initial.kind == Macro.Kind.STEPS && (initial.steps.isEmpty() || chord0 != null || click0 != null)
+    val caps by Remote.caps.collectAsState()
+    var clickAction by remember { mutableStateOf(click0 != null) } // false = shortcut chord
+    var px by remember { mutableFloatStateOf(click0?.x ?: 0.5f) }
+    var py by remember { mutableFloatStateOf(click0?.y ?: 0.5f) }
     var name by remember { mutableStateOf(initial.name) }
     var icon by remember { mutableStateOf(initial.icon) }
     var mods by remember { mutableIntStateOf(chord0?.mods ?: 0) }
@@ -270,6 +251,20 @@ private fun MacroEditor(initial: Macro, isNew: Boolean, onSave: (Macro) -> Unit,
             }
         }
         if (chordEditable) {
+            SectionHead("Action")
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Toggle("Shortcut", !clickAction, Modifier.weight(1f)) { clickAction = false }
+                // Click-at-point needs absolute positioning: only Mote Helper hosts can do it.
+                Toggle("Click at point", clickAction, Modifier.weight(1f)) { if (caps.clickAt || clickAction) clickAction = true }
+            }
+            if (!caps.clickAt) Text("Click at point needs a Mac with Mote Helper (Wi-Fi or Tailscale). On Bluetooth hosts it is skipped.",
+                style = T.small, color = c.subtle)
+        }
+        if (chordEditable && clickAction) {
+            PointPicker(px, py) { x, y -> px = x; py = y }
+            Text("Tap or drag where to click on the main display: ${(px * 100).toInt()}% across, ${(py * 100).toInt()}% down.",
+                style = T.small, color = c.muted)
+        } else if (chordEditable) {
             SectionHead("Shortcut")
             Box(Modifier.fillMaxWidth().height(56.dp).well(RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
                 Text(if (key == null) Mod.glyphs(mods) + " + key" else Mod.glyphs(mods) + Key.label(key!!), style = T.title, color = c.ink)
@@ -292,15 +287,49 @@ private fun MacroEditor(initial: Macro, isNew: Boolean, onSave: (Macro) -> Unit,
             Toggle("★ Favourite", star, Modifier.weight(1f)) { star = !star }
             Toggle("Confirm before run", confirm, Modifier.weight(1f)) { confirm = !confirm }
         }
-        val valid = name.isNotBlank() && (!chordEditable || key != null)
+        val valid = name.isNotBlank() && (!chordEditable || clickAction || key != null)
         PrimaryButton(if (valid) "Save" else "Add a name and a key") {
             if (!valid) return@PrimaryButton
-            val steps = if (chordEditable) listOf(Step.Chord(mods, key!!)) else initial.steps
+            val steps = when {
+                !chordEditable -> initial.steps
+                clickAction -> listOf(Step.ClickAt(px, py))
+                else -> listOf(Step.Chord(mods, key!!))
+            }
             onSave(initial.copy(name = name.trim(), icon = icon, steps = steps, star = star, confirm = confirm))
         }
         if (onDelete != null && initial.kind == Macro.Kind.STEPS) {
             Text("Delete macro", style = T.label, color = c.danger, modifier = Modifier.clickable(onClick = onDelete).padding(8.dp))
         }
         Spacer(Modifier.width(1.dp))
+    }
+}
+
+/** A 16:10 stand-in for the Mac's main display; tap or drag to place the click point (normalised 0..1). */
+@Composable
+private fun PointPicker(x: Float, y: Float, onChange: (Float, Float) -> Unit) {
+    val c = LocalMote.current
+    val update by rememberUpdatedState(onChange)
+    Box(
+        Modifier.fillMaxWidth().aspectRatio(16f / 10f).well(RoundedCornerShape(14.dp))
+            .semantics { contentDescription = "Click point ${(x * 100).toInt()}% across, ${(y * 100).toInt()}% down" }
+            .pointerInput(Unit) {
+                fun set(p: Offset) = update((p.x / size.width).coerceIn(0f, 1f), (p.y / size.height).coerceIn(0f, 1f))
+                awaitEachGesture {
+                    val d = awaitFirstDown(); set(d.position)
+                    while (true) {
+                        val ch = awaitPointerEvent().changes.firstOrNull { it.id == d.id } ?: break
+                        if (!ch.pressed) break
+                        set(ch.position); ch.consume()
+                    }
+                }
+            },
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val p = Offset(x * size.width, y * size.height)
+            val r = 10.dp.toPx()
+            drawLine(c.accent, p.copy(x = p.x - r * 2), p.copy(x = p.x + r * 2), 1.5.dp.toPx())
+            drawLine(c.accent, p.copy(y = p.y - r * 2), p.copy(y = p.y + r * 2), 1.5.dp.toPx())
+            drawCircle(c.accent, r, p, style = Stroke(1.5.dp.toPx()))
+        }
     }
 }

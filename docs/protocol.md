@@ -1,11 +1,17 @@
-# Mote helper protocol, v1
+# Mote helper protocol, v1.3
 
 One JSON message protocol shared by both transports of the Mote Helper (macOS menu-bar app):
 
-- **Wi-Fi**: WebSocket at `ws://<host>:8790/ws` (same origin as the web remote served at `http://<host>:8790/`). One JSON message per text frame. Bonjour type `_mote._tcp`.
+- **Wi-Fi** (LAN, or a tailnet when allowed, see [Tailscale](#tailscale)): WebSocket at `ws://<host>:8790/ws` (same origin as the web remote served at `http://<host>:8790/`). One JSON message per text frame. Bonjour type `_mote._tcp`, TXT record `id=<hostId>`, `v=1`.
 - **BLE**: GATT service on the Mac (the helper is the peripheral, the phone is the central). Same JSON, fragmented (see [BLE framing](#ble-framing)).
 
-All messages are JSON objects with a type field `t`. Unknown fields are ignored. Unknown `t` gets an `err`. The protocol version is announced in `hello` (`"v": 1`); a peer that sees a different major version closes the connection.
+All messages are JSON objects with a type field `t`. Unknown fields are ignored. Unknown `t` gets an `err`. The protocol version is announced in `hello` (`"v": 1`); a peer that sees a different major version closes the connection. Minor versions only add optional fields, so `v` stays 1.
+
+Changes in 1.3 (backward compatible): Spaces: `spaces.sub` / `spaces` state, `spaces.thumb` thumbnails and `spaces.goto` (section 2, spaces). Error code `notfound`. A 1.2 helper answers `spaces.*` with `err` `unknown`; clients treat that as "no Spaces support".
+
+Changes in 1.2 (backward compatible): `consumer` gains `action` (`down` / `up`) and the keys `fast` / `rewind`, for hold-to-seek (section 2, consumer).
+
+Changes in 1.1 (backward compatible): `hello.hostId` and `hello.local`, Bonjour TXT record, extra fields in the pairing link (section 1.1), and the opt-in [Tailscale](#tailscale) access rules (section 4).
 
 ## 1. Handshake and auth
 
@@ -27,7 +33,7 @@ client                                   helper
 
 | Message | Direction | Fields |
 |---|---|---|
-| `hello` | helper -> client | `v` (1), `app` ("mote-helper"), `host` (Mac name), `nonce`, `pairing` (bool: pairing window open) |
+| `hello` | helper -> client | `v` (1), `app` ("mote-helper"), `host` (Mac name), `hostId` (v1.1: 16 hex chars, stable per Mac), `local` (v1.1: Bonjour host name, reachable as `<local>.local`), `nonce`, `pairing` (bool: pairing window open) |
 | `pair` | client -> helper | `code` ("123456"), `name` (device label, ≤ 64 chars) |
 | `paired` | helper -> client | `id` (device id, uuid), `token` (64 hex) |
 | `auth` | client -> helper | `id`, `mac` |
@@ -36,9 +42,21 @@ client                                   helper
 | `err` | helper -> client | `code`, `msg`, optional `retryAfter` (seconds), optional `ref` (the `t` that failed) |
 | `ping` / `pong` | both | optional `n` (echoed) |
 
-Error codes: `auth` (bad/unknown token), `code` (wrong pairing code), `pairing-closed`, `rate` (too many attempts, see `retryAfter`), `unauth` (input before auth), `paused`, `ax` (Accessibility not granted), `bad` (malformed), `unknown` (unknown `t`), `revoked`, `unsupported` (e.g. no way to set brightness).
+Error codes: `auth` (bad/unknown token), `code` (wrong pairing code), `pairing-closed`, `rate` (too many attempts, see `retryAfter`), `unauth` (input before auth), `paused`, `ax` (Accessibility not granted), `bad` (malformed), `unknown` (unknown `t`), `revoked`, `unsupported` (e.g. no way to set brightness), `notfound` (1.3: no thumbnail for that Space).
 
-The client keeps `{id, token}` (web remote: `localStorage`, per origin). Reconnects use `auth` only; the token never crosses the wire again after `paired`.
+The client keeps `{id, token}` (web remote: `localStorage`, per origin; Android app: keyed by `hostId`, token in the Android Keystore). Reconnects use `auth` only; the token never crosses the wire again after `paired`.
+
+`hostId` is random per Mac, generated once and kept in the helper's preferences. It is an identifier, not a secret: it lets a client recognise the same Mac at a LAN IP, `<name>.local` and a tailnet address, and match a Bonjour result to a saved host before connecting. Clients must still authenticate; a matching `hostId` proves nothing.
+
+### 1.1 Pairing link (QR)
+
+The helper's pairing window shows the code and a QR of:
+
+```
+http://<lan-ip or name.local>:8790/#code=123456&id=<hostId>[&ts=<tailnet host>]
+```
+
+The web remote reads `code` from the fragment and ignores the rest. On Android it doesn't auto-submit the code; it offers "Open in the Mote app", a `mote://pair?h=<host:port>&code=…&id=…[&ts=…]` link (Android 12+ opens unverified `http` links only in the browser, so the app can't claim the `http` URL itself). The Android app accepts that link, or the pasted `http` link, and also reads `id` and `ts` (MagicDNS name such as `mac.tailnet.ts.net`, or the `100.x` IP; only present while Tailscale connections are allowed), so a phone paired on the LAN already knows the tailnet address.
 
 ## 2. Input messages (only after `authed`)
 
@@ -82,7 +100,9 @@ Typed with `CGEventKeyboardSetUnicodeString`, so it is layout-independent and ha
 {"t": "consumer", "key": "play"}
 ```
 
-`key`: `play` (play/pause), `next`, `prev`, `volup`, `voldown`, `mute`, `brightup`, `brightdown`. Posted as `NSEvent` `systemDefined` subtype 8 `NX_KEYTYPE_*` key down/up (shows the system HUD). Brightness falls back to the private `DisplayServices` framework for the built-in display if the NX key didn't change it (checked 150 ms later); if neither is available, `err` code `unsupported`.
+`key`: `play` (play/pause), `next`, `prev`, `volup`, `voldown`, `mute`, `brightup`, `brightdown`, and (protocol 1.2) `fast`, `rewind`. Posted as `NSEvent` `systemDefined` subtype 8 `NX_KEYTYPE_*` key down/up (shows the system HUD). Brightness falls back to the private `DisplayServices` framework for the built-in display if the NX key didn't change it (checked 150 ms later); if neither is available, `err` code `unsupported`.
+
+`action` (protocol 1.2, optional): `tap` (default: key down then up), `down` (press and hold; the helper re-posts it with the key-repeat bit every 100 ms after 300 ms, like a held media key), `up` (release the held key). Only one key is held at a time; a new `down` releases the previous one, and pausing or the last session closing releases it. The app sends `fast` / `rewind` `down` when prev/next is held past 400 ms (hold-to-seek) and `up` on lift. Older helpers reject `fast` / `rewind` with `err` `bad`; taps are unchanged.
 
 ### macro
 
@@ -99,6 +119,42 @@ Typed with `CGEventKeyboardSetUnicodeString`, so it is layout-independent and ha
 `steps` is any list of the input messages above plus `wait` (`ms`, ≤ 5000). Limits: ≤ 64 steps, ≤ 10 s of total wait. Steps run in order on the helper with a minimum 10 ms gap. `cancel` stops a running macro. Only one macro runs per helper at a time; a new one cancels the old one. Pausing input also cancels.
 
 Gesture tiles (the Spaces "hold & slide") are client-side: each slide step sends `key` ⌃← / ⌃→, a tap sends ⌃↑.
+
+### spaces (protocol 1.3)
+
+macOS Spaces ("desktops") on the **main display**, for the app's Spaces carousel. All four messages need an authenticated session (`err` `unauth` otherwise).
+
+```json
+{"t": "spaces.sub", "on": true}
+{"t": "spaces", "count": 4, "current": 2, "thumbs": [3, 0, 7, 0], "capture": "on"}
+{"t": "spaces.thumb", "i": 3}
+{"t": "spaces.thumb", "i": 3, "v": 7, "w": 320, "h": 200, "mime": "image/jpeg", "data": "/9j/4AAQ..."}
+{"t": "spaces.goto", "i": 1}
+```
+
+| Message | Direction | Fields |
+|---|---|---|
+| `spaces.sub` | client -> helper | `on` (bool, default true). `true`: the helper replies with `spaces` now and sends it again on every change while subscribed. `false`: stop (no reply). Closing the session unsubscribes. |
+| `spaces` | helper -> client | `count`: desktops on the main display (0 = unknown). `current`: 1-based index of the current desktop (0 = unknown, or a full-screen app's Space is showing). `thumbs`: `count` integers, the version of the cached thumbnail per desktop (index 1 first; 0 = none yet, "not visited"). `capture`: `on`, `off` (the user turned "Share Space thumbnails" off), `denied` (no Screen Recording permission yet), `unavailable` (macOS < 14 or no capture API). |
+| `spaces.thumb` | client -> helper | `i`: 1-based desktop index. |
+| `spaces.thumb` | helper -> client | `i`, `v` (version, as in `thumbs`), `w`, `h` (pixels), `mime` (`image/jpeg`), `data` (base64). `err` `notfound` if there is none for `i`, `bad` for a malformed `i`, `unsupported` over BLE. |
+| `spaces.goto` | client -> helper | `i`: 1-based desktop index. No reply on success. Input rules apply (`paused`, `ax`). `err` `bad` if `i` is outside 1..`count` (1..16 when the count is unknown), `unsupported` if the current Space is unknown and there is no Switch-to-Desktop shortcut for `i`. |
+
+`spaces` is sent when a client subscribes, when the Space changes (`NSWorkspace.activeSpaceDidChangeNotification`), when a thumbnail is captured, and when the toggle, permission or cache changes. Only full desktops count: full-screen app Spaces are skipped in `count` and `current`. A client fetches a thumbnail when its `thumbs` version differs from the one it has; versions only increase and are only meaningful within one helper run, so clients drop their cache when the connection ends.
+
+**Index and count** come from private CoreGraphics (SkyLight) functions, `CGSCopyManagedDisplaySpaces` and `CGSGetActiveSpace`, looked up with `dlsym` at run time. If macOS removes them, the helper reports `count: 0`, `current: 0` and keeps working (`goto` then needs the ⌃N shortcuts).
+
+**Thumbnails** are captured with ScreenCaptureKit (`SCScreenshotManager`, macOS 14+), main display only, about 600 ms after each Space change (after the slide animation), and once when a client subscribes. JPEG, 320 px wide, quality 0.6; if a frame would make the message larger than 60 KiB the helper re-encodes it at quality 0.4, then 0.25, so a `spaces.thumb` message always fits the existing 64 KiB message cap (no cap was raised). Capturing starts after the first `spaces.sub` of a helper run and covers every Space visited from then on. Over BLE the `spaces` state works but `spaces.thumb` returns `unsupported` (too slow, and BLE writes aren't encrypted).
+
+**Screen Recording permission** is requested lazily: the first `spaces.sub` (not launch) triggers the macOS prompt. Until it is granted `capture` is `denied`; macOS may need the helper restarted after granting. The menu shows "Space thumbnails: allowed" or "Space thumbnails: grant…" (opens System Settings), a "Share Space thumbnails" toggle (persisted, default on) and "Clear Space thumbnails".
+
+**`goto`**: if "Switch to Desktop N" (`com.apple.symbolichotkeys`, keys 118-126 for N = 1-9) is enabled, the helper sends that shortcut (as configured, ⌃N by default). Otherwise it steps with ⌃← / ⌃→ from the current index, |target − current| times, 80 ms apart. In `--dry-run` it logs `DRY spaces goto=N from=M via=shortcut|step` and the `DRY key` lines instead.
+
+**Privacy.** Thumbnails are pictures of the screen: anything on the desktop (mail, messages, passwords in view) can be in them.
+
+- They travel like every other message: **unencrypted on Wi-Fi/LAN** (anyone who can sniff the network can see them) and WireGuard-encrypted over Tailscale. Only authenticated sessions get them.
+- They are kept **in memory only**, never written to disk (no cache file; a persisted cache wasn't needed because the helper recaptures on the next visit). Quitting the helper, "Clear Space thumbnails", turning "Share Space thumbnails" off, and "Revoke all devices" drop them.
+- Turn "Share Space thumbnails" off (or deny Screen Recording) to get the numbered-card carousel without pictures.
 
 ## 3. BLE transport
 
@@ -134,9 +190,19 @@ The helper turns network messages into keystrokes and clicks on the Mac, so an u
 | Tokens at rest on the Mac | Device tokens (the HMAC keys) and names are stored in the login Keychain (generic password, service `dev.mote.helper`), not in files. |
 | A lost or untrusted phone | Menu > "Revoke all devices" deletes all tokens and drops all sessions. |
 | "Something is typing on my Mac" | Menu > "Pause input" (kill switch) drops all input at once and cancels a running macro. The menu lists connected clients. |
-| Exposure beyond the LAN | The listener refuses cellular interfaces, and every connection whose remote address isn't loopback, RFC 1918, CGNAT 100.64/10, link-local or IPv6 ULA/link-local is closed before any byte is read. Nothing is forwarded or exposed via UPnP. |
-| A web page in the phone's (or Mac's) browser driving the helper (cross-site WebSocket hijacking, DNS rebinding) | The WebSocket upgrade needs an `Origin` equal to the page's own `http://<Host>` and a `Host` that is `<name>.local`, an IP literal or `localhost`. A foreign page has neither the token (stored per origin) nor the code. |
-| Resource exhaustion | ≤ 32 concurrent connections (8 per address), 10 s to send the HTTP request, 5 min to authenticate, 8 KiB HTTP headers, 64 KiB messages, macro limits above, static files only (no directory listing, no path traversal). |
+| Exposure beyond the LAN | The listener refuses cellular interfaces, and every connection whose remote address isn't loopback, RFC 1918, link-local or IPv6 ULA/link-local is closed before any byte is read. Tailscale's ranges (100.64/10, which carriers also use for CGNAT, and `fd7a:115c:a1e0::/48`) are refused unless "Allow Tailscale connections" is on. Nothing is forwarded or exposed via UPnP. |
+| A web page in the phone's (or Mac's) browser driving the helper (cross-site WebSocket hijacking, DNS rebinding) | The WebSocket upgrade needs an `Origin` equal to the page's own `http://<Host>` (native clients send none) and a `Host` that is `<name>.local`, an IP literal or `localhost`; with Tailscale allowed, also `*.ts.net`. Tailnet IP literals in `Host` are refused while Tailscale is off. A foreign page has neither the token (stored per origin) nor the code. |
+| Screen contents leaking | Space thumbnails (1.3) go only to authenticated sessions, need Screen Recording permission requested on first use, can be switched off in the menu, and live in memory only (see section 2, spaces). |
+| Resource exhaustion | ≤ 32 concurrent connections (8 per address), 10 s to send the HTTP request, 5 min to authenticate, 8 KiB HTTP headers, 64 KiB messages, 1 MiB of unread replies (a peer that doesn't read is dropped), macro limits above, static files only (no directory listing, no path traversal). |
+
+### Tailscale
+
+Menu > "Allow Tailscale connections" (persisted, default off; `--allow-tailscale` forces it on for one run). When on:
+
+- peers in 100.64/10 and `fd7a:115c:a1e0::/48` are accepted, and `Host` may be a MagicDNS name (`*.ts.net`) or a tailnet IP literal;
+- the menu shows `http://<tailnet host>:8790` when it can detect it (MagicDNS name from the Tailscale CLI, else the `utun` 100.x address), and the pairing link carries `ts=`.
+
+Turning it off drops connected tailnet peers. Bonjour doesn't cross a tailnet, so clients enter the address or learn it from the pairing link. Plain `ws` is acceptable here: tailnet traffic is WireGuard-encrypted end to end. Every device in the tailnet (including shared-in ones, under default ACLs) can reach the port, so app-level auth and pairing limits still apply; restrict port 8790 with Tailscale ACLs if the tailnet is shared.
 
 ### What it does not defend against (known limits)
 
@@ -152,7 +218,13 @@ The helper turns network messages into keystrokes and clicks on the Mac, so an u
 helper/build.sh                     # -> helper/build/MoteHelper.app, MoteHelper-macos-{arm64,x86_64}.zip + .sha256
 B=helper/build/MoteHelper.app/Contents/MacOS/MoteHelper
 $B --dry-run --headless --no-ble --memory-store --open-pairing --port 8791   # prints PAIRING CODE: nnnnnn
-node helper/tests/smoke.mjs 8791 <code>                                       # auth, guards, rate limit, dry-run input
+node helper/tests/smoke.mjs 8791 <code>                                       # auth, guards, Host rules, hostId, rate limit, dry-run input
+# Tailscale rules on: start the helper with --allow-tailscale, then
+MOTE_TAILNET=1 node helper/tests/smoke.mjs 8791 <code>
 ```
+
+Test-only flags: `--port 0` binds any free port (the log line `wifi: listening on :N` has the real one); `--stdin-control` (honoured only with `--dry-run`) reads `pair` (open a pairing window, print `PAIRING CODE: nnnnnn`), `revoke`, `pause`, `resume` from stdin, standing in for the menu in headless runs. `e2e/web/` uses both.
+
+`--fake-spaces N` (honoured only with `--dry-run`) simulates N desktops (current 1) with generated solid-colour thumbnails and no Screen Recording permission, so tests never capture the real screen; `spaces.goto` then also switches the fake current desktop.
 
 `--dry-run` logs every input (`DRY key usage=80 mods=1 ...`) instead of posting events, so tests never type into the session. `--memory-store` keeps paired devices out of the Keychain; `--keychain-service NAME` uses a separate Keychain item.

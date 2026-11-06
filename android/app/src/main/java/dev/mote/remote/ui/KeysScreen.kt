@@ -3,6 +3,7 @@ package dev.mote.remote.ui
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.alpha
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.clickable
@@ -39,8 +40,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.mote.remote.hid.Hid
+import dev.mote.remote.net.Remote
 import dev.mote.remote.hid.Key
 import dev.mote.remote.hid.Mod
 import dev.mote.remote.ui.theme.LocalMote
@@ -111,10 +115,12 @@ fun KeysScreen() {
                 KeyCap(ch('/', "?"), Modifier.weight(1f))
             }
             Row(Modifier.fillMaxWidth().height(50.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                // fn can't be sent over HID: a disabled cap at 38%
+                Cap(Modifier.weight(1f).fillMaxHeight().alpha(0.38f), RoundedCornerShape(8.dp), needsLink = false, haptic = null,
+                    description = "fn, not sendable") {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("fn", style = T.keyS, color = c.subtle)
-                        Text("not sendable", style = T.caps.copy(letterSpacing = T.caps.letterSpacing * 0), color = c.subtle)
+                        Text("fn", style = T.key, color = c.ink)
+                        Text("not sendable", style = T.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), color = c.ink)
                     }
                 }
                 ModKey(Mod.CTRL, "⌃", "control", Modifier.weight(1f))
@@ -136,7 +142,7 @@ private fun TypeRow() {
         if (t.isNotEmpty()) {
             text = ""
             scope.launch {
-                val skipped = Hid.typeText(t)
+                val skipped = Remote.typeText(t)
                 if (skipped > 0) Toast.makeText(ctx, "$skipped characters skipped (US layout only)", Toast.LENGTH_SHORT).show()
             }
         }
@@ -147,7 +153,7 @@ private fun TypeRow() {
             BasicTextField(
                 text, { text = it }, singleLine = true, textStyle = T.body.copy(color = c.ink), cursorBrush = SolidColor(c.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { send() }),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Text to send" },
             )
         }
         Cap(Modifier.width(72.dp).fillMaxHeight(), RoundedCornerShape(12.dp), description = "Send text", onClick = send) {
@@ -170,8 +176,8 @@ private fun KeyCap(k: K, modifier: Modifier, radius: androidx.compose.ui.unit.Dp
     Cap(
         modifier.fillMaxHeight(), RoundedCornerShape(radius), haptic = Haptic.TICK,
         description = k.label.ifEmpty { k.key },
-        onDown = { if (k.mods == 0) Hid.keyDown(k.key) else Hid.tap(k.key, k.mods) },
-        onRelease = { if (k.mods == 0) Hid.keyUp(k.key) },
+        onDown = { if (k.mods == 0) Remote.keyDown(k.key) else Remote.tap(k.key, k.mods) },
+        onRelease = { if (k.mods == 0) Remote.keyUp(k.key) },
     ) {
         when {
             k.icon != null -> MIcon(k.icon, c.ink, size = 22.dp)
@@ -189,7 +195,7 @@ private fun KeyCap(k: K, modifier: Modifier, radius: androidx.compose.ui.unit.Dp
 private fun ModKey(bit: Int, glyph: String, name: String, modifier: Modifier) {
     val c = LocalMote.current
     val h = haptics()
-    val mods by Hid.mods.collectAsState()
+    val mods by Remote.mods.collectAsState()
     var lastTap by remember { mutableLongStateOf(0L) }
     val armed = mods.armed and bit != 0
     val locked = mods.locked and bit != 0
@@ -197,7 +203,7 @@ private fun ModKey(bit: Int, glyph: String, name: String, modifier: Modifier) {
     // state transitions: yellow fill and ring fade in on the spatial-fast spring
     val lit by animateFloatAsState(if (armed || locked) 1f else 0f, Motion.spatialFast(), label = "lit")
     val ring by animateFloatAsState(if (locked) 1f else 0f, Motion.spatialFast(), label = "ring")
-    fun set(a: Boolean, l: Boolean) = Hid.setMods(
+    fun set(a: Boolean, l: Boolean) = Remote.setMods(
         Hid.Mods(
             armed = if (a) mods.armed or bit else mods.armed and bit.inv(),
             locked = if (l) mods.locked or bit else mods.locked and bit.inv(),
@@ -237,7 +243,7 @@ private fun ModKey(bit: Int, glyph: String, name: String, modifier: Modifier) {
 private fun ChordStrip() {
     val c = LocalMote.current
     val h = haptics()
-    val mods by Hid.mods.collectAsState()
+    val mods by Remote.mods.collectAsState()
     Row(
         Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 8.dp).well(RoundedCornerShape(12.dp)).padding(start = 10.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -251,10 +257,16 @@ private fun ChordStrip() {
                 contentAlignment = Alignment.Center,
             ) { Text(Mod.glyphs.getValue(bit), style = T.keyS, color = c.onMod) }
         }
-        Text(if (mods.active == 0) "Modifiers: tap once to arm, twice to lock" else "+ next key", style = T.small, color = c.muted, modifier = Modifier.weight(1f))
+        if (mods.active == 0) {
+            Text("Modifiers: tap once to arm, twice to lock", style = T.small, color = c.muted, modifier = Modifier.weight(1f))
+        } else {
+            Text("+", style = T.label, color = c.muted)
+            Box(Modifier.size(24.dp).dashedSlot(c.subtle, 6.dp))
+            Text("next key", style = T.small, color = c.muted, modifier = Modifier.weight(1f))
+        }
         if (mods.active != 0) {
             Cap(Modifier.height(32.dp).width(64.dp), RoundedCornerShape(10.dp), needsLink = false, haptic = null, description = "Clear modifiers",
-                onClick = { Hid.setMods(Hid.Mods()); h(Haptic.RELEASE) }) { Text("Clear", style = T.small, color = c.muted) }
+                onClick = { Remote.setMods(Hid.Mods()); h(Haptic.RELEASE) }) { Text("Clear", style = T.small, color = c.muted) }
         }
     }
 }
