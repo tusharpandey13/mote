@@ -4,250 +4,354 @@
 
 PNG renders (@1x) of every artboard in `design/mote-v1`, grouped like the canvas. Each links to the live board. Browse them all, interactive, at [https://tusharpandey.com/mote/design/](https://tusharpandey.com/mote/design/).
 
-Mote, an Android Bluetooth-HID remote for any BT host (Mac first). Revision 2: light (silver aluminium) is the default theme, with dark (titanium) as a variant. One material family: soft-touch caps, recessed wells, dark-anodised primary cap with LED legend, noise texture.
+Mote 0.7 UI proposal (canvas v2), generated from docs/design/ui-spec.md: one job per tab, anchored primaries with one contextual slot, a status slot under the top bar, the adaptive budget per size class and font, and the toned-down material (plastic caps, one metal play cap, rubber D-pad). Light is the default theme, dark the variant. The v1 canvas is tagged design-v1-final.
 
 ## Media
 
-### 1 Media (light, default)
+### Media · playing (light)
 
 [![media-light](media/media-light.png)](https://tusharpandey.com/mote/design/media-light.html)
 
 `media-light` · [live board](https://tusharpandey.com/mote/design/media-light.html) · [in gallery](https://tusharpandey.com/mote/design/#media-light)
 
-### 1 Media (dark variant)
+### Media · playing (dark)
 
 [![media](media/media.png)](https://tusharpandey.com/mote/design/media.html)
 
 `media` · [live board](https://tusharpandey.com/mote/design/media.html) · [in gallery](https://tusharpandey.com/mote/design/#media)
 
-### 1 Menu sheet
+### Media · nothing playing (light)
 
-[![menu-sheet](media/menu-sheet.png)](https://tusharpandey.com/mote/design/menu-sheet.html)
+[![media-nothing-light](media/media-nothing-light.png)](https://tusharpandey.com/mote/design/media-nothing-light.html)
 
-`menu-sheet` · [live board](https://tusharpandey.com/mote/design/menu-sheet.html) · [in gallery](https://tusharpandey.com/mote/design/#menu-sheet)
+`media-nothing-light` · [live board](https://tusharpandey.com/mote/design/media-nothing-light.html) · [in gallery](https://tusharpandey.com/mote/design/#media-nothing-light)
 
-### 1 Settings (from menu)
+### Media · paused (light)
 
-[![settings](media/settings.png)](https://tusharpandey.com/mote/design/settings.html)
+[![media-paused-light](media/media-paused-light.png)](https://tusharpandey.com/mote/design/media-paused-light.html)
 
-`settings` · [live board](https://tusharpandey.com/mote/design/settings.html) · [in gallery](https://tusharpandey.com/mote/design/#settings)
+`media-paused-light` · [live board](https://tusharpandey.com/mote/design/media-paused-light.html) · [in gallery](https://tusharpandey.com/mote/design/#media-paused-light)
 
-### 1 Haptics (from menu)
+### Media · Bluetooth only, Classic transport (light)
 
-[![haptics](media/haptics.png)](https://tusharpandey.com/mote/design/haptics.html)
+[![media-classic-light](media/media-classic-light.png)](https://tusharpandey.com/mote/design/media-classic-light.html)
 
-`haptics` · [live board](https://tusharpandey.com/mote/design/haptics.html) · [in gallery](https://tusharpandey.com/mote/design/#haptics)
+`media-classic-light` · [live board](https://tusharpandey.com/mote/design/media-classic-light.html) · [in gallery](https://tusharpandey.com/mote/design/#media-classic-light)
 
-### 1 Spaces carousel (Bluetooth + helper)
+### Media · Screen row expanded (light)
 
-[![spaces-carousel](media/spaces-carousel.png)](https://tusharpandey.com/mote/design/spaces-carousel.html)
+[![media-screen-light](media/media-screen-light.png)](https://tusharpandey.com/mote/design/media-screen-light.html)
 
-`spaces-carousel` · [live board](https://tusharpandey.com/mote/design/spaces-carousel.html) · [in gallery](https://tusharpandey.com/mote/design/#spaces-carousel)
+`media-screen-light` · [live board](https://tusharpandey.com/mote/design/media-screen-light.html) · [in gallery](https://tusharpandey.com/mote/design/#media-screen-light)
 
-### 1 D-pad joystick states (rest, deflected, pressed)
+### Media · nothing playing (dark)
 
-[![dpad-press](media/dpad-press.png)](https://tusharpandey.com/mote/design/dpad-press.html)
+[![media-nothing](media/media-nothing.png)](https://tusharpandey.com/mote/design/media-nothing.html)
 
-`dpad-press` · [live board](https://tusharpandey.com/mote/design/dpad-press.html) · [in gallery](https://tusharpandey.com/mote/design/#dpad-press)
+`media-nothing` · [live board](https://tusharpandey.com/mote/design/media-nothing.html) · [in gallery](https://tusharpandey.com/mote/design/#media-nothing)
+
+### Media · paused (dark)
+
+[![media-paused](media/media-paused.png)](https://tusharpandey.com/mote/design/media-paused.html)
+
+`media-paused` · [live board](https://tusharpandey.com/mote/design/media-paused.html) · [in gallery](https://tusharpandey.com/mote/design/#media-paused)
+
+### Media · Bluetooth only, Classic transport (dark)
+
+[![media-classic](media/media-classic.png)](https://tusharpandey.com/mote/design/media-classic.html)
+
+`media-classic` · [live board](https://tusharpandey.com/mote/design/media-classic.html) · [in gallery](https://tusharpandey.com/mote/design/#media-classic)
+
+### Media · Screen row expanded (dark)
+
+[![media-screen](media/media-screen.png)](https://tusharpandey.com/mote/design/media-screen.html)
+
+`media-screen` · [live board](https://tusharpandey.com/mote/design/media-screen.html) · [in gallery](https://tusharpandey.com/mote/design/#media-screen)
+
+### Media · video profile + Labs chips (light)
+
+[![media-video-light](media/media-video-light.png)](https://tusharpandey.com/mote/design/media-video-light.html)
+
+`media-video-light` · [live board](https://tusharpandey.com/mote/design/media-video-light.html) · [in gallery](https://tusharpandey.com/mote/design/#media-video-light)
+
+## Media: size classes and font scale
+
+### Media · 360x640 (C)
+
+[![media-c](sizes/media-c.png)](https://tusharpandey.com/mote/design/media-c.html)
+
+`media-c` · [live board](https://tusharpandey.com/mote/design/media-c.html) · [in gallery](https://tusharpandey.com/mote/design/#media-c)
+
+### Media · 412x915 (M)
+
+[![media-m](sizes/media-m.png)](https://tusharpandey.com/mote/design/media-m.html)
+
+`media-m` · [live board](https://tusharpandey.com/mote/design/media-m.html) · [in gallery](https://tusharpandey.com/mote/design/#media-m)
+
+### Media · 412x1000 (E)
+
+[![media-e](sizes/media-e.png)](https://tusharpandey.com/mote/design/media-e.html)
+
+`media-e` · [live board](https://tusharpandey.com/mote/design/media-e.html) · [in gallery](https://tusharpandey.com/mote/design/#media-e)
+
+### Media · 360x640, Screen expanded
+
+[![media-c-screen](sizes/media-c-screen.png)](https://tusharpandey.com/mote/design/media-c-screen.html)
+
+`media-c-screen` · [live board](https://tusharpandey.com/mote/design/media-c-screen.html) · [in gallery](https://tusharpandey.com/mote/design/#media-c-screen)
+
+### Media · font 1.3
+
+[![media-font13](sizes/media-font13.png)](https://tusharpandey.com/mote/design/media-font13.html)
+
+`media-font13` · [live board](https://tusharpandey.com/mote/design/media-font13.html) · [in gallery](https://tusharpandey.com/mote/design/#media-font13)
+
+### Media · font 2.0
+
+[![media-font20](sizes/media-font20.png)](https://tusharpandey.com/mote/design/media-font20.html)
+
+`media-font20` · [live board](https://tusharpandey.com/mote/design/media-font20.html) · [in gallery](https://tusharpandey.com/mote/design/#media-font20)
+
+### Media · font 2.0 + status slot (56dp cap)
+
+[![media-font20-slot](sizes/media-font20-slot.png)](https://tusharpandey.com/mote/design/media-font20-slot.html)
+
+`media-font20-slot` · [live board](https://tusharpandey.com/mote/design/media-font20-slot.html) · [in gallery](https://tusharpandey.com/mote/design/#media-font20-slot)
 
 ## Mouse
 
-### 2 Mouse
+### Mouse · Touchpad (light)
 
-[![pad](pad/pad.png)](https://tusharpandey.com/mote/design/pad.html)
+[![pad](mouse/pad.png)](https://tusharpandey.com/mote/design/pad.html)
 
 `pad` · [live board](https://tusharpandey.com/mote/design/pad.html) · [in gallery](https://tusharpandey.com/mote/design/#pad)
 
-### 2 Mouse (landscape, drag lock on)
+### Mouse · Touchpad (dark)
 
-[![pad-landscape](pad/pad-landscape.png)](https://tusharpandey.com/mote/design/pad-landscape.html)
+[![pad-dark](mouse/pad-dark.png)](https://tusharpandey.com/mote/design/pad-dark.html)
 
-`pad-landscape` · [live board](https://tusharpandey.com/mote/design/pad-landscape.html) · [in gallery](https://tusharpandey.com/mote/design/#pad-landscape)
+`pad-dark` · [live board](https://tusharpandey.com/mote/design/pad-dark.html) · [in gallery](https://tusharpandey.com/mote/design/#pad-dark)
+
+### Mouse · Arrows (light)
+
+[![mouse-arrows](mouse/mouse-arrows.png)](https://tusharpandey.com/mote/design/mouse-arrows.html)
+
+`mouse-arrows` · [live board](https://tusharpandey.com/mote/design/mouse-arrows.html) · [in gallery](https://tusharpandey.com/mote/design/#mouse-arrows)
+
+### Mouse · Arrows (dark)
+
+[![mouse-arrows-dark](mouse/mouse-arrows-dark.png)](https://tusharpandey.com/mote/design/mouse-arrows-dark.html)
+
+`mouse-arrows-dark` · [live board](https://tusharpandey.com/mote/design/mouse-arrows-dark.html) · [in gallery](https://tusharpandey.com/mote/design/#mouse-arrows-dark)
 
 ## Keys
 
-### 3 Keys (cmd armed, shift locked)
+### Keys · Letters, ⌘ armed
 
 [![keys](keys/keys.png)](https://tusharpandey.com/mote/design/keys.html)
 
 `keys` · [live board](https://tusharpandey.com/mote/design/keys.html) · [in gallery](https://tusharpandey.com/mote/design/#keys)
 
+### Keys · Fn·Nav layer
+
+[![keys-fnnav](keys/keys-fnnav.png)](https://tusharpandey.com/mote/design/keys-fnnav.html)
+
+`keys-fnnav` · [live board](https://tusharpandey.com/mote/design/keys-fnnav.html) · [in gallery](https://tusharpandey.com/mote/design/#keys-fnnav)
+
+### Keys · Letters (dark)
+
+[![keys-dark](keys/keys-dark.png)](https://tusharpandey.com/mote/design/keys-dark.html)
+
+`keys-dark` · [live board](https://tusharpandey.com/mote/design/keys-dark.html) · [in gallery](https://tusharpandey.com/mote/design/#keys-dark)
+
 ## Macros
 
-### 4 Macros grid
+### Macros · grid with Spaces
 
 [![macros](macros/macros.png)](https://tusharpandey.com/mote/design/macros.html)
 
 `macros` · [live board](https://tusharpandey.com/mote/design/macros.html) · [in gallery](https://tusharpandey.com/mote/design/#macros)
 
-### 4 Macro editor (Click at point)
+### Macros · Edit mode
+
+[![macros-edit](macros/macros-edit.png)](https://tusharpandey.com/mote/design/macros-edit.html)
+
+`macros-edit` · [live board](https://tusharpandey.com/mote/design/macros-edit.html) · [in gallery](https://tusharpandey.com/mote/design/#macros-edit)
+
+### Macros · Spaces sheet
+
+[![spaces-sheet](macros/spaces-sheet.png)](https://tusharpandey.com/mote/design/spaces-sheet.html)
+
+`spaces-sheet` · [live board](https://tusharpandey.com/mote/design/spaces-sheet.html) · [in gallery](https://tusharpandey.com/mote/design/#spaces-sheet)
+
+### Macro editor · new (lighter)
 
 [![macro-editor](macros/macro-editor.png)](https://tusharpandey.com/mote/design/macro-editor.html)
 
 `macro-editor` · [live board](https://tusharpandey.com/mote/design/macro-editor.html) · [in gallery](https://tusharpandey.com/mote/design/#macro-editor)
 
-### 4 Macro running (Screenshot area)
+### Macro editor · empty, Save disabled
 
-[![macro-running](macros/macro-running.png)](https://tusharpandey.com/mote/design/macro-running.html)
+[![macro-editor-empty](macros/macro-editor-empty.png)](https://tusharpandey.com/mote/design/macro-editor-empty.html)
 
-`macro-running` · [live board](https://tusharpandey.com/mote/design/macro-running.html) · [in gallery](https://tusharpandey.com/mote/design/#macro-running)
+`macro-editor-empty` · [live board](https://tusharpandey.com/mote/design/macro-editor-empty.html) · [in gallery](https://tusharpandey.com/mote/design/#macro-editor-empty)
 
-## Connection
+### Macro editor · editing, More open
 
-### 5 Disconnected (auto-search)
+[![macro-editor-more](macros/macro-editor-more.png)](https://tusharpandey.com/mote/design/macro-editor-more.html)
 
-[![disconnected](connection/disconnected.png)](https://tusharpandey.com/mote/design/disconnected.html)
+`macro-editor-more` · [live board](https://tusharpandey.com/mote/design/macro-editor-more.html) · [in gallery](https://tusharpandey.com/mote/design/#macro-editor-more)
 
-`disconnected` · [live board](https://tusharpandey.com/mote/design/disconnected.html) · [in gallery](https://tusharpandey.com/mote/design/#disconnected)
+## Top bar, status slot and sheets
 
-### 5 Device picker
+### Devices sheet (from the pill)
 
-[![device-picker](connection/device-picker.png)](https://tusharpandey.com/mote/design/device-picker.html)
+[![device-picker](shell/device-picker.png)](https://tusharpandey.com/mote/design/device-picker.html)
 
 `device-picker` · [live board](https://tusharpandey.com/mote/design/device-picker.html) · [in gallery](https://tusharpandey.com/mote/design/#device-picker)
 
-### 5 Pairing
+### Status slot · still looking (104dp)
 
-[![pairing](connection/pairing.png)](https://tusharpandey.com/mote/design/pairing.html)
+[![status-looking](shell/status-looking.png)](https://tusharpandey.com/mote/design/status-looking.html)
 
-`pairing` · [live board](https://tusharpandey.com/mote/design/pairing.html) · [in gallery](https://tusharpandey.com/mote/design/#pairing)
+`status-looking` · [live board](https://tusharpandey.com/mote/design/status-looking.html) · [in gallery](https://tusharpandey.com/mote/design/#status-looking)
 
-## User journeys
+### Connection sheet (from the slot's Why?)
 
-### Journeys index
+[![connection-sheet](shell/connection-sheet.png)](https://tusharpandey.com/mote/design/connection-sheet.html)
 
-[![journeys-index](journeys-shipped/journeys-index.png)](https://tusharpandey.com/mote/design/journeys-index.html)
+`connection-sheet` · [live board](https://tusharpandey.com/mote/design/connection-sheet.html) · [in gallery](https://tusharpandey.com/mote/design/#connection-sheet)
 
-`journeys-index` · [live board](https://tusharpandey.com/mote/design/journeys-index.html) · [in gallery](https://tusharpandey.com/mote/design/#journeys-index)
+### Status slot · denied (refusal)
 
-### J3 Tailscale
+[![status-denied](shell/status-denied.png)](https://tusharpandey.com/mote/design/status-denied.html)
 
-[![journey-tailscale](journeys-shipped/journey-tailscale.png)](https://tusharpandey.com/mote/design/journey-tailscale.html)
+`status-denied` · [live board](https://tusharpandey.com/mote/design/status-denied.html) · [in gallery](https://tusharpandey.com/mote/design/#status-denied)
 
-`journey-tailscale` · [live board](https://tusharpandey.com/mote/design/journey-tailscale.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-tailscale)
+### Disconnected · dead treatment (Mouse)
 
-### J4 Reconnect and disconnected
+[![disconnected](shell/disconnected.png)](https://tusharpandey.com/mote/design/disconnected.html)
 
-[![journey-reconnect](journeys-shipped/journey-reconnect.png)](https://tusharpandey.com/mote/design/journey-reconnect.html)
+`disconnected` · [live board](https://tusharpandey.com/mote/design/disconnected.html) · [in gallery](https://tusharpandey.com/mote/design/#disconnected)
 
-`journey-reconnect` · [live board](https://tusharpandey.com/mote/design/journey-reconnect.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-reconnect)
+### Menu sheet (⋯)
 
-### J5 Spaces
+[![menu-sheet](shell/menu-sheet.png)](https://tusharpandey.com/mote/design/menu-sheet.html)
 
-[![journey-spaces](journeys-shipped/journey-spaces.png)](https://tusharpandey.com/mote/design/journey-spaces.html)
+`menu-sheet` · [live board](https://tusharpandey.com/mote/design/menu-sheet.html) · [in gallery](https://tusharpandey.com/mote/design/#menu-sheet)
 
-`journey-spaces` · [live board](https://tusharpandey.com/mote/design/journey-spaces.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-spaces)
+### Host pill states
 
-### J6 Macros
+[![pill-states](shell/pill-states.png)](https://tusharpandey.com/mote/design/pill-states.html)
 
-[![journey-macros](journeys-shipped/journey-macros.png)](https://tusharpandey.com/mote/design/journey-macros.html)
+`pill-states` · [live board](https://tusharpandey.com/mote/design/pill-states.html) · [in gallery](https://tusharpandey.com/mote/design/#pill-states)
 
-`journey-macros` · [live board](https://tusharpandey.com/mote/design/journey-macros.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-macros)
+## Settings and Haptics
 
-### J7 Media controls
+### Settings
 
-[![journey-media](journeys-shipped/journey-media.png)](https://tusharpandey.com/mote/design/journey-media.html)
+[![settings](settings/settings.png)](https://tusharpandey.com/mote/design/settings.html)
 
-`journey-media` · [live board](https://tusharpandey.com/mote/design/journey-media.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-media)
+`settings` · [live board](https://tusharpandey.com/mote/design/settings.html) · [in gallery](https://tusharpandey.com/mote/design/#settings)
 
-### A Mac setup
+### Haptics
 
-[![journey-setup-mac](journeys-shipped/journey-setup-mac.png)](https://tusharpandey.com/mote/design/journey-setup-mac.html)
+[![haptics](settings/haptics.png)](https://tusharpandey.com/mote/design/haptics.html)
 
-`journey-setup-mac` · [live board](https://tusharpandey.com/mote/design/journey-setup-mac.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-setup-mac)
+`haptics` · [live board](https://tusharpandey.com/mote/design/haptics.html) · [in gallery](https://tusharpandey.com/mote/design/#haptics)
 
-### A2 Mac: login, Tailscale, update, uninstall
+### Settings (dark)
 
-[![journey-mac-update](journeys-shipped/journey-mac-update.png)](https://tusharpandey.com/mote/design/journey-mac-update.html)
+[![settings-dark](settings/settings-dark.png)](https://tusharpandey.com/mote/design/settings-dark.html)
 
-`journey-mac-update` · [live board](https://tusharpandey.com/mote/design/journey-mac-update.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-mac-update)
+`settings-dark` · [live board](https://tusharpandey.com/mote/design/settings-dark.html) · [in gallery](https://tusharpandey.com/mote/design/#settings-dark)
 
-### B Phone setup
+## First run
 
-[![journey-setup-phone](journeys-shipped/journey-setup-phone.png)](https://tusharpandey.com/mote/design/journey-setup-phone.html)
+### Bluetooth gate
 
-`journey-setup-phone` · [live board](https://tusharpandey.com/mote/design/journey-setup-phone.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-setup-phone)
+[![firstrun-gate](first-run/firstrun-gate.png)](https://tusharpandey.com/mote/design/firstrun-gate.html)
 
-### C2 Bluetooth quirks and stale pairing
+`firstrun-gate` · [live board](https://tusharpandey.com/mote/design/firstrun-gate.html) · [in gallery](https://tusharpandey.com/mote/design/#firstrun-gate)
 
-[![journey-bt-quirks](journeys-shipped/journey-bt-quirks.png)](https://tusharpandey.com/mote/design/journey-bt-quirks.html)
+### Find your Mac · looking
 
-`journey-bt-quirks` · [live board](https://tusharpandey.com/mote/design/journey-bt-quirks.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-bt-quirks)
+[![firstrun-searching](first-run/firstrun-searching.png)](https://tusharpandey.com/mote/design/firstrun-searching.html)
 
-### E Daily use and reconnect
+`firstrun-searching` · [live board](https://tusharpandey.com/mote/design/firstrun-searching.html) · [in gallery](https://tusharpandey.com/mote/design/#firstrun-searching)
 
-[![journey-daily](journeys-shipped/journey-daily.png)](https://tusharpandey.com/mote/design/journey-daily.html)
+### Find your Mac · found
 
-`journey-daily` · [live board](https://tusharpandey.com/mote/design/journey-daily.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-daily)
+[![firstrun-found](first-run/firstrun-found.png)](https://tusharpandey.com/mote/design/firstrun-found.html)
 
-### F Recovery and management
+`firstrun-found` · [live board](https://tusharpandey.com/mote/design/firstrun-found.html) · [in gallery](https://tusharpandey.com/mote/design/#firstrun-found)
 
-[![journey-recovery](journeys-shipped/journey-recovery.png)](https://tusharpandey.com/mote/design/journey-recovery.html)
+### Allow and connect (nearby check)
 
-`journey-recovery` · [live board](https://tusharpandey.com/mote/design/journey-recovery.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-recovery)
+[![firstrun-allow](first-run/firstrun-allow.png)](https://tusharpandey.com/mote/design/firstrun-allow.html)
 
-### G Settings and customisation
+`firstrun-allow` · [live board](https://tusharpandey.com/mote/design/firstrun-allow.html) · [in gallery](https://tusharpandey.com/mote/design/#firstrun-allow)
 
-[![journey-settings](journeys-shipped/journey-settings.png)](https://tusharpandey.com/mote/design/journey-settings.html)
+### Waiting for Allow on the Mac
 
-`journey-settings` · [live board](https://tusharpandey.com/mote/design/journey-settings.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-settings)
+[![firstrun-waiting](first-run/firstrun-waiting.png)](https://tusharpandey.com/mote/design/firstrun-waiting.html)
 
-## User journeys (Next, 0.6.0)
+`firstrun-waiting` · [live board](https://tusharpandey.com/mote/design/firstrun-waiting.html) · [in gallery](https://tusharpandey.com/mote/design/#firstrun-waiting)
 
-### J1 First run (Wi-Fi + Bluetooth)
+### Connected · Bluetooth backup offer
 
-[![journey-first-run-bt](journeys-next/journey-first-run-bt.png)](https://tusharpandey.com/mote/design/journey-first-run-bt.html)
+[![firstrun-connected](first-run/firstrun-connected.png)](https://tusharpandey.com/mote/design/firstrun-connected.html)
 
-`journey-first-run-bt` · [live board](https://tusharpandey.com/mote/design/journey-first-run-bt.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-first-run-bt)
+`firstrun-connected` · [live board](https://tusharpandey.com/mote/design/firstrun-connected.html) · [in gallery](https://tusharpandey.com/mote/design/#firstrun-connected)
 
-### J2 Wi-Fi / Tailscale connect
+## Motion
 
-[![journey-wifi-helper](journeys-next/journey-wifi-helper.png)](https://tusharpandey.com/mote/design/journey-wifi-helper.html)
+### M3 · media card in/out
 
-`journey-wifi-helper` · [live board](https://tusharpandey.com/mote/design/journey-wifi-helper.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-wifi-helper)
+[![motion-card](motion/motion-card.png)](https://tusharpandey.com/mote/design/motion-card.html)
 
-### D Connect: every branch (0.6.0)
+`motion-card` · [live board](https://tusharpandey.com/mote/design/motion-card.html) · [in gallery](https://tusharpandey.com/mote/design/#motion-card)
 
-[![journey-connect-next](journeys-next/journey-connect-next.png)](https://tusharpandey.com/mote/design/journey-connect-next.html)
+### M7 · status slot in/out
 
-`journey-connect-next` · [live board](https://tusharpandey.com/mote/design/journey-connect-next.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-connect-next)
+[![motion-status](motion/motion-status.png)](https://tusharpandey.com/mote/design/motion-status.html)
 
-## User journeys (Preview, Labs) (Preview)
+`motion-status` · [live board](https://tusharpandey.com/mote/design/motion-status.html) · [in gallery](https://tusharpandey.com/mote/design/#motion-status)
 
-### J8 Instant pairing (Labs)
+### M8 · brightness expand
 
-[![journey-instant-pairing](journeys-labs/journey-instant-pairing.png)](https://tusharpandey.com/mote/design/journey-instant-pairing.html)
+[![motion-screen-row](motion/motion-screen-row.png)](https://tusharpandey.com/mote/design/motion-screen-row.html)
 
-`journey-instant-pairing` · [live board](https://tusharpandey.com/mote/design/journey-instant-pairing.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-instant-pairing)
+`motion-screen-row` · [live board](https://tusharpandey.com/mote/design/motion-screen-row.html) · [in gallery](https://tusharpandey.com/mote/design/#motion-screen-row)
 
-### J9 Smart remote (Labs)
+### M1/M2 · tab switch
 
-[![journey-smart-remote](journeys-labs/journey-smart-remote.png)](https://tusharpandey.com/mote/design/journey-smart-remote.html)
+[![motion-tab](motion/motion-tab.png)](https://tusharpandey.com/mote/design/motion-tab.html)
 
-`journey-smart-remote` · [live board](https://tusharpandey.com/mote/design/journey-smart-remote.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-smart-remote)
+`motion-tab` · [live board](https://tusharpandey.com/mote/design/motion-tab.html) · [in gallery](https://tusharpandey.com/mote/design/#motion-tab)
 
-### J10 Open on Mac and TV mode (Labs)
+### M11 · macro editor from its tile
 
-[![journey-open-tv](journeys-labs/journey-open-tv.png)](https://tusharpandey.com/mote/design/journey-open-tv.html)
+[![motion-editor](motion/motion-editor.png)](https://tusharpandey.com/mote/design/motion-editor.html)
 
-`journey-open-tv` · [live board](https://tusharpandey.com/mote/design/journey-open-tv.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-open-tv)
+`motion-editor` · [live board](https://tusharpandey.com/mote/design/motion-editor.html) · [in gallery](https://tusharpandey.com/mote/design/#motion-editor)
 
-### J11 Browser video bridge (Labs)
+## Flows
 
-[![journey-video-bridge](journeys-labs/journey-video-bridge.png)](https://tusharpandey.com/mote/design/journey-video-bridge.html)
+### Open the app, nothing playing, Play
 
-`journey-video-bridge` · [live board](https://tusharpandey.com/mote/design/journey-video-bridge.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-video-bridge)
+[![flow-play](flows/flow-play.png)](https://tusharpandey.com/mote/design/flow-play.html)
 
-### J12 Live screen (Labs)
+`flow-play` · [live board](https://tusharpandey.com/mote/design/flow-play.html) · [in gallery](https://tusharpandey.com/mote/design/#flow-play)
 
-[![journey-live-screen](journeys-labs/journey-live-screen.png)](https://tusharpandey.com/mote/design/journey-live-screen.html)
+### First run
 
-`journey-live-screen` · [live board](https://tusharpandey.com/mote/design/journey-live-screen.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-live-screen)
+[![flow-first-run](flows/flow-first-run.png)](https://tusharpandey.com/mote/design/flow-first-run.html)
 
-## User journeys (Legacy 0.4.0, being replaced)
+`flow-first-run` · [live board](https://tusharpandey.com/mote/design/flow-first-run.html) · [in gallery](https://tusharpandey.com/mote/design/#flow-first-run)
 
-### C Code pairing (legacy 0.4.0, being replaced)
+### The Mac went away
 
-[![journey-connect-now](journeys-legacy/journey-connect-now.png)](https://tusharpandey.com/mote/design/journey-connect-now.html)
+[![flow-reconnect](flows/flow-reconnect.png)](https://tusharpandey.com/mote/design/flow-reconnect.html)
 
-`journey-connect-now` · [live board](https://tusharpandey.com/mote/design/journey-connect-now.html) · [in gallery](https://tusharpandey.com/mote/design/#journey-connect-now)
+`flow-reconnect` · [live board](https://tusharpandey.com/mote/design/flow-reconnect.html) · [in gallery](https://tusharpandey.com/mote/design/#flow-reconnect)
