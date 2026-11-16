@@ -2,7 +2,7 @@
 
 Status: draft for implementation, 2026-11-16. Source: the UX review [`docs/ux/review-2026-11-16/README.md`](../ux/review-2026-11-16/README.md) (use cases UC1-UC13, rubric R1-R9, findings F1-F17, observations O1-O8, proposals P1-P3). This file **supersedes** the layout, navigation and motion parts of [`design-language.md`](design-language.md) wherever they conflict (see §9). Tokens and materials stay in `design-language.md` / `tokens.json` until the later pass applies §7 and §9.
 
-Example host name in this file: "Owner's MacBook Air". Parts that wait on the gap capture (`docs/ux/review-2026-11-16/gaps.md`, not present when this was written) are marked **pending gaps.md**.
+Example host name in this file: "Owner's MacBook Air". The gap capture [`gaps.md`](../ux/review-2026-11-16/gaps.md) (G1-G12, the haptics inventory, the landscape lock) is folded in. Parts that need the physical phone (paused state, Bluetooth-connected screens, motion timing) are marked **pending phone capture**.
 
 ---
 
@@ -104,7 +104,12 @@ R5 must be ≥ 4 for every use case at every size in the §5.1 matrix. That is t
 | Macros Edit mode | Leaves Edit mode | `PredictiveBackHandler`: the jiggle settles with progress |
 | Mouse, pointer-macro banner | Same as Done: ends the banner and returns to Macros | `PredictiveBackHandler` |
 | Any sheet (Devices, Menu, Spaces, Tailscale, Open…) | Dismisses (sub-step: back one step first, e.g. Enter address → Add a Mac) | M3 `ModalBottomSheet` built in |
-| Menu pages (Settings, Haptics, About, Diagnostics, Live screen) and the macro editor page | Back to the parent (Diagnostics → Settings, others → remote) | `PredictiveBackHandler`, §6.2 M10 |
+| Menu pages (Settings, Haptics, About, Live screen) | Back returns to the **menu sheet**, re-opened in the state it was left in (G5: today it goes home and the user must re-open ⋯). A second back closes the sheet | `PredictiveBackHandler`, §6.2 M10. The sheet rises as the page recedes |
+| Settings sub-pages (Diagnostics; future sub-pages) | Back to Settings at its previous scroll position (works today) | `PredictiveBackHandler` |
+| Manage devices (opens the Devices sheet from the menu) | Back returns to the menu sheet | M3 sheet |
+| Macro editor page | Back to Macros (Edit mode kept if it was on); unsaved changes: back saves nothing, and if a field was changed, a "Discard changes?" dialog | `PredictiveBackHandler`, M11 reverse |
+
+Implementation: `page` becomes a small back stack (`rememberSaveable` list: `[MENU, SETTINGS, DIAGNOSTICS]`), with `MENU` as a real entry rendered as the sheet. Popping to `MENU` re-shows the sheet. It survives process death like today's `page`.
 | First run: Enter address | Back to the finder | `PredictiveBackHandler` |
 | First run: finder, Bluetooth gate | Leaves the app | System |
 | Dialogs (Forget) | Cancel | System |
@@ -145,7 +150,15 @@ Size classes (content-zone height H between the top bar and the rail; width W):
 | **E** expanded | H ≥ 780 | 412x1000dp: H ≈ 830 |
 | narrow | W < 380dp | 360dp |
 
-Font scale: control legends and fixed chrome cap at 1.3 (`CappedFontScale`). Reading text (card titles, status messages, sheets, pages, dialogs, first run) follows the system scale up to 2.0. At font > 1.3 the budget treats the class as one step smaller (M → C) for text-bearing elements.
+**Font scale: three tiers** (G1, G2). Today the chrome is capped at 1.3 while the remote content follows the system scale up to 2.0, and the two clash.
+
+| Tier | What | Cap | At the cap |
+|---|---|---|---|
+| T1 chrome | Top bar, pill, rail labels, cap/key legends, modifier names, segmented labels, chips | **1.3** (`CappedFontScale`) | Fixed control sizes. Labels that still don't fit fall back to glyph-only (modifiers show ⌃ ⌥ ⌘ without "control/option/command"; tabs keep icon + label) |
+| T2 remote content | Media card text, status slot, macro names and chord lines, hints, Keys text field | **1.5** (`CappedFontScale(1.5f)`) | The budget treats font > 1.3 as one class smaller (M → C) for text-bearing elements |
+| T3 reading | Sheets, menu pages, dialogs, first run, gate, the "Connection" sheet behind the status slot | **none** (system, up to 2.0) | Scrolls; the primary button sticks to the bottom |
+
+Rule: T2 ≥ T1 always, so content never renders smaller than the chrome around it. Anything at T2 that would need more than its budgeted lines hands its full text to a T3 surface (a sheet) instead of growing.
 
 **Landscape: portrait-locked in 0.7** (decision Q7, §8). Every layout below is computed from W and H, never from fixed device sizes, so enabling landscape later only needs a manifest change plus a rail on the left.
 
@@ -218,9 +231,15 @@ Truncation order: drop the BT backup badge → drop the route badge → end-elli
 | 5 | "Still looking for Owner's MacBook Air" + "Why?" expander (the 3 causes) | Connecting ≥ 15 s | "Try again" · "Devices" | Resolves; the expander collapses by default |
 | 6 | Bluetooth-only: "Searching for <host>…" | BT searching ≥ 15 s | "Devices" | Resolves |
 | 7 | "Show what's playing on the lock screen?" (one-time, first time something plays, Android 13+) | Now-playing present, no permission, not asked | "Allow" · "Not now" | Action; never again after Not now (Settings › Media notification has the switch) |
-| 8 | Labs blocker text (Smart remote) | Lab on and a blocker | "Details" (Diagnostics) | Resolves |
+| 8 | Labs blocker (any lab), e.g. "Browser video needs the bridge on the Mac" (replaces the permanent `VideoBridgeHint` banner, G8); "TV mode is off in Mote Helper" when Open TV mode gets no answer (G9) | Lab on and a blocker | "Details" (Diagnostics) | "×" dismisses it for the session; it shows again only after the next app start or when the blocker changes |
 
 - When the slot is shown, the budget of the current screen (§5) treats it as priority P1, above everything collapsible.
+- **Size limits on every tab and at every font** (G1: at font 2.0 the "Still looking" card filled Mouse, Keys and Macros):
+  - The slot's height is capped: ≤ 104dp at M/E, ≤ 56dp at C, and ≤ 56dp at any font > 1.3.
+  - Text is T2 (cap 1.5), at most 2 lines (1 line at C or font > 1.3), with ellipsis.
+  - Anything longer (the "Why?" causes, the full denial copy) moves behind a chevron that opens a **Connection sheet** (T3, full font scale, scrolls).
+  - Actions beyond the first fold into that sheet when the slot is 56dp.
+  - The slot never takes more than 25% of H. P0 elements of the current tab (touchpad, deck, grid, transport, volume) keep their minimums.
 - A tap on a dead control nudges the slot (4dp horizontal spring shake, `REJECT`). If the slot is empty while disconnected, a tap shows message 5/6 immediately.
 
 **Rail**: unchanged (recessed track, raised selected cap, 72dp, sentence-case 12sp labels capped at 1.3).
@@ -271,8 +290,8 @@ Left/right slots of the playing/paused row (the profile comes from `ContextRules
 | Disconnected | Last card state, dead treatment; status slot explains |
 | Loading (helper linked, now-playing not reported yet) | Classic for ≤ 2 s, then the real state (M3 transition). Never a spinner |
 | Error in now-playing (helper error, too old) | Classic. The reason goes to Diagnostics, not to Media |
-| Paused | **pending gaps.md** (helper paused-state capture) for the exact art/time styling. Behavior as above |
-| Bluetooth connected | **pending gaps.md** (BT-connected capture) to confirm that Classic + the volume well render as specced on a real phone |
+| Paused | **pending phone capture** (paused state) for the exact art/time styling. Behavior as above |
+| Bluetooth connected | **pending phone capture** (Bluetooth-connected screens) to confirm that Classic + the volume well render as specced on a real phone |
 
 **Sizes**
 
@@ -282,7 +301,7 @@ Left/right slots of the playing/paused row (the profile comes from `ContextRules
 | 412x915 (M) | Art 64 inline + identity + scrubber + transport 96 + chips + Screen chip + volume ≈ 420; spare ≈ 300 at the top |
 | 412x1000 (E) | Art grows to 160, transport 112 |
 | font 1.3 | Identity 2 lines → 1 line at C; legends capped |
-| font 2.0 | C-rules apply at M. Title 1 line, artist hidden; caps unchanged. **pending gaps.md** (font 2.0 capture) |
+| font 2.0 | C-rules apply at M. Title 1 line, artist hidden; caps unchanged. No engraved labels left to clip (G2 "VOLUME" → "V"). Status slot ≤ 56dp |
 
 Removed from Media: favourites strip and its Edit, Spaces carousel, brightness pair as a fixed row (now the collapsible Screen row), SCROLL and VOLUME levers, D-pad + joystick, the stick onboarding pulse, `VideoBridgeHint`.
 
@@ -322,31 +341,54 @@ Top to bottom:
 
 The Fn·Nav layer, at the deck's size: esc, F1-F12, del, home, end, pg up, pg dn, and an inverted-T ←↑↓→. It replaces the collapsible section above the deck (F4: no more clipped slivers, no dead gap).
 
-Toast "N characters skipped (not on US layout)": keep the system toast. Sizes: C = keys 44; M = 50; E = 56. At font 2.0, legends cap at 1.3 (keycaps never resize). The IME path follows the system.
+Toast "N characters skipped (not on US layout)": keep the system toast. Sizes: C = keys 44; M = 50; E = 56. The IME path follows the system.
+
+Font > 1.3 (G2: at 2.0 the number row was cut, modifier names were clipped and the section header collided with HIDE):
+- Legends are T1, capped at 1.3; keycaps never resize.
+- The modifier row turns glyph-only (⌃ ⌥ ⌘).
+- The chord strip is one line (T2).
+- Removing the section above the deck removes the header collision.
 
 ### 4.7 Macros
 
 | Pri | Element | Notes |
 |---|---|---|
-| P1 | Header: "Macros" (title) + Edit (40 visual / 48 hit) | |
-| P3 | Hint line | Only until the first macro run, then gone |
+| P1 | Header: "Macros" (title) + Edit (40 visual / 48 hit) | **Sits directly on top of the grid (12dp gap) and moves with it** |
+| P3 | Hint line | Under the header, only until the first macro run, then gone |
 | P0 | Grid, **bottom-anchored when it fits**, otherwise scrolls (user content: the only scroll among the remote tabs) | Columns: 3; 2 when W < 340 or font > 1.3 |
+
+Dead gap (G3): the header + hint + grid form **one bottom-anchored group**, so the spare height lies above the title, not between "Edit" and the tiles. When the grid scrolls, the header scrolls with it (no sticky header). Edit stays reachable from the top of the list.
 | P0 | Spaces tile (2 columns) → Spaces sheet | Unchanged gesture |
 | P0 | New macro tile (last) | |
 
 - Tile: min 96x88; height = max(88, content) and it grows with font.
 - Name: up to 2 lines, `TextAutoSize.StepBased(min 12sp)`, `Hyphens.None`, ellipsis last. Never breaks a word (F5).
 - The chord line is 1 line with ellipsis.
+- Font > 1.3 (G2: "Spotli…", "Missi…", lost chord lines):
+  - The grid drops to 2 columns, so names get width before they shrink.
+  - Names are T2 (cap 1.5); the chord line is T1.
+  - The chord line hides only when the tile would exceed 140dp.
 - Stars removed.
 - Confirm macros: first tap arms ("Tap again", `danger-container`, `ARM`), a second tap within 2 s runs it.
 - Edit mode: tiles jiggle-free. Drag handles show, drag to reorder; tap opens the editor. Back or Done leaves Edit.
 
 **Macro editor**: becomes a full-height in-app page (not a `ModalBottomSheet`), so it can container-transform from its tile (M11).
-- Fields: Name, Icon, Action (Shortcut / Click at point), key capture or point picker, the multi-step note, the Bluetooth-skip note for Click at point, "Confirm before run".
-- Save is primary (56, sticky at the bottom); Delete macro is a `danger` text button at the end.
-- **pending gaps.md** (macro editor capture) for field sizes at font 2.0.
+It is **lighter** (G6: today it shows name, 8 icons, Action, 4 modifier chips, a key field, 11 special keys and 2 switches at once):
 
-**Spaces sheet**: carousel + display chip + `SpacesHint` (unchanged copy). F9: unvisited desktops show a neutral numbered card ("2 / Desktop 2"), not a dashed ghost. The current desktop gets the standard selected treatment (raised cap + accent ring), with no blob glow.
+| Order | Element | Default visibility |
+|---|---|---|
+| 1 | **Live chord preview**, large ("⌘⇧4"; "Press a shortcut" while empty) | Always; updates as you type |
+| 2 | **Shortcut capture**: modifier chips (⌃ ⌥ ⇧ ⌘) + a key field. Special keys (esc, tab, ⏎, ⌫, arrows, F-keys…) sit in one horizontally scrolling chip row | Always |
+| 3 | Name | Always. Auto-filled from the chord ("⌘⇧4") until the user types |
+| 4 | "More" disclosure: Icon (auto-picked from the chord; no preselected "A" app icon), Action "Click at point" (swaps in the existing live 50%/50% pad, G7: keep as is), "Confirm before run", notes (multi-step, Bluetooth skip) | Collapsed for new macros; expanded when editing a macro that uses any of them |
+| 5 | Save (primary 56, sticky). Disabled with a helper line above it ("Add a key"), not a relabelled button | Always |
+| 6 | Delete macro (`danger` text button) | Existing macros only, at the end |
+
+- The Favourite switch is removed (stars retired).
+- Modifier chips here are **choices**, so they use the selection rule (raised cap + accent legend), not the yellow armed-modifier fill. Yellow stays only for live sticky modifiers in Keys (G7).
+- Font 2.0: the page is T3 and scrolls; the chord preview and Save stay visible (preview at the top, Save sticky).
+
+**Spaces sheet**: carousel + display chip + `SpacesHint` (unchanged copy). F9 (confirmed by G12): unvisited desktops show a neutral numbered card ("2 / Desktop 2"), not a dashed ghost. The current desktop gets the standard selected treatment (raised cap + accent ring), with no blob glow.
 
 ### 4.8 Devices sheet (`HostSheet`)
 
@@ -373,6 +415,11 @@ Order: title "Devices" + note "Mote reconnects to the selected device while the 
 ### 4.9 Menu sheet and pages
 
 - **Menu sheet**: header with the debossed wordmark + Close; Theme (segmented Light / Dark / System); Manage devices (summary); Haptics; Settings; Screen (preview), only when the lab is on; About Mote. Rows 56dp. Labs Open… stays a 48dp top-bar icon when its lab is on.
+  - **Manage devices summary** (G4: today it says "No paired devices" while linked over Wi-Fi, because it counts only Bluetooth hosts). The summary counts saved helper hosts **and** bonded Bluetooth hosts, de-duplicated by host (a Mac with a Bluetooth backup counts once):
+    - linked: "<Owner's MacBook Air> · Wi-Fi" (route as in the pill), plus " and N other(s)";
+    - not linked: "N devices";
+    - "No devices yet" only when both lists are empty.
+  - Every row and the Close button use the shared press feedback (§6.3).
 - **Settings** (scrolls):
   - Pointer: speed, scroll speed, natural scrolling, right-click.
   - **Mouse: "Scroll strip" (new, default on), "Hand" Left/Right (new, default Right).**
@@ -382,11 +429,16 @@ Order: title "Devices" + note "Mote reconnects to the selected device while the 
   - Media: media notification.
   - Labs.
   - Diagnostics, Share log.
-- **Haptics**: unchanged structure. **pending gaps.md** (haptics page capture, real-phone haptic strength).
+- **Haptics**: Strength (Off / Light / Standard / Strong), the "Try them" chips, then **five category switches** (replacing today's three, which leave HEAVY, ARM, LOCK, RELEASE, REJECT and EDGE switchable only via Off). The mapping is in §6.3.
+  - Keys and buttons
+  - Navigation
+  - Modifiers
+  - Sliders and scrolling
+  - Connection and errors
 - **About**: wordmark, version, licences, source.
 - **Diagnostics**: unchanged, plus a **"Tap counts" section** (decision Q8): per control, local only, with a Reset button.
-- **Live screen** (Labs): needs-helper notice / unencrypted warning + "Show the screen" / connecting / waiting for the first frame / paused / viewer. Unchanged layout. **pending gaps.md** (Labs pages capture).
-- **Open… sheet / TV mode** (Labs): unchanged. **pending gaps.md**.
+- **Live screen** (Labs): needs-helper notice / unencrypted warning + "Show the screen" / connecting / waiting for the first frame / paused / viewer. Unchanged layout. The first state is the security warning with one primary (G10: good). The pause/resume icon is hidden until sharing has started.
+- **Open… sheet / TV mode** (Labs): layout unchanged (G9: dense but orderly). "Open TV mode on the Mac" must never fail silently. If the TV panel doesn't come up within 3 s (the helper's lab is off, or no answer), the sheet stays open and the status slot shows message 8 with the reason. Not captured: TV mode itself, Live screen streaming, a Smart-remote card while playing (dry-run limits). These stay as specced; verify them on the real helper.
 - All pages: a 56dp page header with Back (48), title, and full font scale. Predictive back per M10.
 
 ### 4.10 System surfaces
@@ -451,13 +503,13 @@ Only Macros (overflowing tiles), sheets, pages and the first-run screens scroll.
 - **Reduced motion**: `rememberReducedMotion()` observes `Settings.Global.ANIMATOR_DURATION_SCALE` with a `ContentObserver` (live, fixes the `remember(ctx)` caveat).
   - At scale 0, Compose already snaps finite animations. Every `rememberInfiniteTransition` (pulse) must be gated off, and the one-time onboarding animations are skipped.
   - Haptics are unchanged (they are the primary channel).
-- **Budget**: no single transition over 300ms (except the pulse). Every transition must hold 90 fps on the owner's phone (Mote Dev); see AC-PERF.
+- **Budget**: no single transition over 300ms (except the pulse). Every transition must hold 90 fps on the owner's phone (Mote Dev); see AC-PERF. **pending phone capture** (motion timing): the only data is the emulator recording (review 37, software GPU), which must not be quoted as real latency.
 
 ### 6.2 Transition table
 
 | # | Transition | Compose API | Spec | Enter / exit | Reduced motion | Shared element | Haptic |
 |---|---|---|---|---|---|---|---|
-| M1 | Tab switch | `AnimatedContent` (existing) | slide 1/8 W, spatialDefault + fade effectMed / exit 120 | shared X axis by tab order | instant | none | rail `TICK` |
+| M1 | Tab switch | `AnimatedContent` (existing) | slide 1/8 W, spatialDefault + fade effectMed / exit 120 | shared X axis by tab order | instant | none | rail `TICK` (Navigation category). Replaces today's `HEAVY` in `ModeRail`: tabs are frequent, so they get the lightest pulse |
 | M2 | Rail indicator | `animateDpAsState` | spatialFast | slide | instant | none | (M1) |
 | M3 | Media card state (Classic ⇄ Nothing ⇄ Playing/Paused) | `AnimatedContent(cardKind)` + `SizeTransform(clip = false)` inside `SharedTransitionLayout` | fadeIn effectMed (delay 60) togetherWith fadeOut exit; size spatialDefault | crossfade + size | instant swap | **Play cap**: `sharedElement("play")` from the centered Play to the row centre | none (state change is not a press) |
 | M4 | Play ⇄ pause glyph | path morph in `drawWithCache`, progress `animateFloatAsState` | spatialFast | morph | instant | none | `CLICK` on press (optimistic morph on press, settles to the helper's state) |
@@ -467,7 +519,7 @@ Only Macros (overflowing tiles), sheets, pages and the first-run screens scroll.
 | M8 | Screen row expand/collapse; "Why?" expander | `Modifier.animateContentSize(spatialDefault)`, caps `AnimatedVisibility(fadeIn effectFast)`, chevron `animateFloatAsState` 0→180° | spatialDefault / spatialFast | grow downward-anchored (the row grows upward, the volume well stays put) | instant | none | `TICK` |
 | M9 | Touchpad ⇄ Arrows | `AnimatedContent` fade-through: out 90ms, in 210ms with scale 0.92→1 | effect tweens | fade-through | instant | segmented indicator `animateDpAsState` spatialFast | `TICK` |
 | M10 | Menu page open / back | open: slideIn 1/8 W + fade (as M1). Back: `PredictiveBackHandler` progress p → scale 1−0.1p, translationX ±8%·W·p by swipe edge, corner radius 0→28dp. Commit: fadeOut exit. Cancel: spatialFast back to 1 | as listed | forward / back | open/close instant; predictive scale still follows the finger (no animation, direct manipulation) | none | none |
-| M11 | Macro tile → editor page | `SharedTransitionLayout` + `Modifier.sharedBounds(key = macroId, resizeMode = RemeasureToBounds)` container transform; predictive back reverses with progress | spatialDefault | container transform | crossfade (instant at scale 0) | **yes** | `HEAVY` on open from Edit mode |
+| M11 | Macro tile → editor page | `SharedTransitionLayout` + `Modifier.sharedBounds(key = macroId, resizeMode = RemeasureToBounds)` container transform; predictive back reverses with progress | spatialDefault | container transform | crossfade (instant at scale 0) | **yes** | `TICK` |
 | M12 | First run → remote | Root `AnimatedContent(startScreen)` in `SharedTransitionLayout`; the found Mac's name `sharedBounds("host")` into the pill; remote content fades in (effectMed, delay 100) | spatialDefault | morph + fade | instant | **yes** | `CONNECT` |
 | M13 | Pill state | LED `animateColorAsState(effectMed)`; label `AnimatedContent` fade; pulse `rememberInfiniteTransition` 1200ms | as listed | n/a | static amber, no pulse | none | `CONNECT` / `DISCONNECT` |
 | M14 | Dead ⇄ live | legend alpha + shadow alpha `animateFloatAsState(effectMed)` | 200ms | n/a | instant | none | none |
@@ -475,9 +527,9 @@ Only Macros (overflowing tiles), sheets, pages and the first-run screens scroll.
 | M16 | Theme change | `Crossfade(dark)` around the root backplate | effectMed | crossfade | instant | none | none |
 | M17 | Keys layer switch | `Crossfade` of legends only; key frames stay | effectFast | crossfade | instant | none | `TICK` |
 | M18 | Macro fire / confirm arm | existing flash 160ms; arm fill `animateColorAsState(effectFast)` | as listed | n/a | instant | none | `CLICK` / `ARM` |
-| M19 | Pointer-macro banner | `AnimatedVisibility(slideInVertically { -it } + fadeIn)` / reverse | spatialDefault / exit | top | instant | none | `HEAVY` on enter |
+| M19 | Pointer-macro banner | `AnimatedVisibility(slideInVertically { -it } + fadeIn)` / reverse | spatialDefault / exit | top | instant | none | none (the macro tap already gave `CLICK`) |
 | M20 | Press (all caps) | existing press spring, scale 0.96 / 0.94, 1-1.5dp translate | press | n/a | still instant visual change | none | per control |
-| M21 | Macros Edit mode | handles `AnimatedVisibility(fadeIn + scaleIn 0.8)` | spatialFast | n/a | instant | none | `HEAVY` |
+| M21 | Macros Edit mode | handles `AnimatedVisibility(fadeIn + scaleIn 0.8)` | spatialFast | n/a | instant | none | `TICK` |
 | M22 | Finder card states (§4.1) | `AnimatedContent(ui)` fade + `SizeTransform` | effectMed / spatialDefault | crossfade | instant | none | `CLICK` on Connect |
 
 Retired motion: wordmark LED fade and flicker (rev 6 #61/#64, rev 7 #70), the joystick onboarding pulse (rev 7.1), the Spaces display fade on Media.
@@ -498,7 +550,43 @@ Retired motion: wordmark LED fade and flicker (rev 6 #61/#64, rev 7 #70), the jo
 | Link up / down | LED colour starts | `CONNECT` / `DISCONNECT` | link state |
 | Dead tap | slot nudge starts | `REJECT` | tap while dead |
 
-Rule (unchanged): ≤ 1 haptic per 25ms. **pending gaps.md** (real-phone haptic capture): strengths per primitive on the owner's phone may retune the scale values; the pairings stay.
+**Strength rule** (from the gaps.md inventory): the weight follows rarity and consequence, not size.
+- `HEAVY` is reserved for: right-click (long-press or two-finger tap), drag lock-in, long-press recognised, and running a confirmed macro (the second tap).
+- Everything frequent is `TICK` or `CLICK`. Tab switch: `HEAVY` → `TICK`. Macro editor open, Edit mode and pointer banner: no `HEAVY`.
+
+**Missing feedback to add** (gaps.md "Gaps"):
+- **One shared `Modifier.pressable()`**: the press state (scale 0.97 + a pressed tint, `press` spring) plus a `TICK` (Navigation category) for every non-`Cap` clickable. That covers:
+  - the ⋯ menu button and menu rows;
+  - sheet Close "×" and page Back arrows;
+  - text links (Forget, Cancel, Delete, More options, Not this one?, Skip, Enter address);
+  - Settings rows and switches;
+  - status-slot actions;
+  - the Screen chip and the Mouse segmented toggle.
+  No clickable surface is left without both a press visual and a haptic.
+
+| Event | Visual frame | Haptic | Category |
+|---|---|---|---|
+| Sheet dismissed by drag (past the threshold) | sheet commits down | `TICK` | Navigation |
+| Spaces carousel settles on a card (swipe) | snap settles | `TICK` per card passed (≤ 12/s) | Sliders and scrolling |
+| Seek hold ends (⏮/⏭, ±10 hold) | the lit glyph unlights | `TICK` | Keys and buttons |
+| Macro rejected by the helper (error reply) | tile flashes `danger` 160ms | `REJECT` | Connection and errors |
+| Confirm-arm times out (2 s) | the arm fill fades (M18) | none (silence = cancelled, design-language §5.1) | n/a |
+| Status-slot refusal appears (priority 1-2) | slot expands (M7) | `REJECT`, once per message | Connection and errors |
+| Reconnect attempt fails silently in the background | none | none (no nagging; the status slot speaks at 15 s) | n/a |
+| Theme switch | crossfade (M16) | `TICK` (unchanged) | Navigation |
+| Dead control tap | legends already at 38% (`dead` tokens), slot nudge | `REJECT` | Connection and errors |
+
+**Category switches** (Haptics page, §4.9). Each switch gates its primitives; Strength scales all of them; "Try them" previews ignore the switches.
+
+| Switch | Haptics |
+|---|---|
+| Keys and buttons | `TICK` / `CLICK` from caps, keys, transport, volume, D-pad, touchpad tap; `HEAVY` for right-click, drag lock, long-press, confirmed macro |
+| Navigation | tabs, menu, rows, links, sheets, segmented controls, theme |
+| Modifiers | `ARM`, `LOCK`, `RELEASE` |
+| Sliders and scrolling | `DETENT`, `EDGE`, scroll-strip bands, touchpad scroll ticks, carousel detents |
+| Connection and errors | `CONNECT`, `DISCONNECT`, `REJECT` |
+
+Rule (unchanged): ≤ 1 haptic per 25ms. **pending phone capture** (haptics on real hardware): the primitive scale values may be retuned on the owner's phone. The pairings and categories stay.
 
 ---
 
@@ -544,12 +632,15 @@ Keep the skeuomorphic family. It is the brand, and the controls read as physical
 | Q4 | Which mode opens when nothing plays? | **DECIDED (default, owner may override):** the last-used tab; Media whenever something is playing or paused (§3.2). If Media is shown with nothing playing, it is one Play + a "Touchpad" button | Adapts to the owner's hypothesis (go to the mouse) without guessing; Play stays one tap |
 | Q5 | Presenting? | **DECIDED (default, owner may override):** covered by Mouse › Arrows (≥ 96dp ←/→ arms, Esc). No dedicated surface; revisit with the tap counts | UC11 is occasional; a surface costs a tab or a mode |
 | Q6 | Skeuomorphic material? | **DECIDED (default, owner may override):** keep, toned down (§7.2); the wordmark LED and the joystick retire | Brand and eyes-free value kept; frame time and the light-theme glow fixed |
-| Q7 | Landscape? | **DECIDED (default, owner may override):** stays portrait-locked in 0.7. Spec 6.3 is replaced by "deferred". Layouts are width/height-driven, so enabling it later is a small slice (rail on the left; Mouse and Keys first) | M-land is low frequency; the cost is a second layout pass on every screen |
+| Q7 | Landscape? | **DECIDED (default, owner may override):** stays portrait-locked in 0.7 (`AndroidManifest.xml:56`, the only activity; `NavigationTest` asserts portrait). Spec 6.3 is replaced by "deferred". Layouts are width/height-driven, so enabling it later is a small slice (rail on the left; Mouse and Keys first) | M-land is low frequency; the cost is a second layout pass on every screen |
 | Q8 | Local tap telemetry? | **DECIDED (default, owner may override):** yes. Per-control tap counts in Diagnostics, local only, included only in "Share log", with a Reset | Settles O2/O4/O7 with data; no network |
 | Q9 (new) | Now-playing gated on the notification setting | **DECIDED (default, owner may override):** decouple. Media uses now-playing whenever the helper supports it | The card is the transport; a notification preference must not change the remote |
 | Q10 (new) | Stars / favourites | **DECIDED (default, owner may override):** retire them; the grid order is the favourite | O7; complexity |
 | Q11 (new) | Function/navigation section in Keys | **DECIDED (default, owner may override):** becomes the Fn·Nav deck layer; the dead "fn" key becomes its switch | F4, zero extra height |
 | Q12 (new) | Previous track | **DECIDED (default, owner may override):** swipe on the card + a11y action; ⏮ cap only in Classic or without scrub | O2 |
+| Q14 (gaps) | Font 2.0 | **DECIDED (default, owner may override):** three tiers: T1 chrome 1.3, T2 remote content 1.5, T3 reading surfaces uncapped (§4) | Ends the clash between capped chrome and uncapped content (G2); large text stays available where reading happens |
+| Q15 (gaps) | Back from menu pages | **DECIDED (default, owner may override):** back to the menu sheet (§3.3) | G5; one tap fewer per settings visit |
+| Q16 (gaps) | Haptic categories | **DECIDED (default, owner may override):** 5 switches; tabs `TICK` (§6.3) | Inventory: HEAVY on tabs, and 6 primitives with no switch |
 | Q13 (new) | Reinstall copy on first run | **DECIDED (default, owner may override):** only when the helper reports the phone's key as known (needs a protocol field) | F10 |
 
 ---
@@ -608,7 +699,7 @@ Artboards to regenerate (`gen.py`): `media`, `media-light`, `disconnected`, `dpa
 | ID | Check | How | Level |
 |---|---|---|---|
 | AC-BUDGET | Budget per class | L0 tests of each `budget()`: P0 present at C/M/E × font 1.0/1.3/2.0; collapse order matches §5.4; spare only on top | L0 (`:app:testDebugUnitTest`) |
-| AC-CLIP | Never clip, targets, no scroll | New `LayoutRulesTest` (androidTest, emulator-5554 only) uses `DeviceConfigurationOverride.ForcedSize(...) then FontScale(...)` over the §5.1 matrix, for every screen state reachable via `FakeTransport` / the demo seam. It asserts: (a) every node with a click action is ≥ 48dp (the primary list ≥ 56) and fully inside the root; (b) no two clickable nodes overlap; (c) text nodes have no visual overflow (`GetTextLayoutResult` → `hasVisualOverflow == false`) unless whitelisted as ellipsis in §5.6; (d) Media, Mouse and Keys expose no `ScrollBy` action | L2 |
+| AC-CLIP | Never clip, targets, no scroll | New `LayoutRulesTest` (androidTest, emulator-5554 only) uses `DeviceConfigurationOverride.ForcedSize(...) then FontScale(...)` over the §5.1 matrix, for every screen state reachable via `FakeTransport` / the demo seam. It asserts: (a) every node with a click action is ≥ 48dp (the primary list ≥ 56) and fully inside the root; (b) no two clickable nodes overlap; (c) text nodes have no visual overflow (`GetTextLayoutResult` → `hasVisualOverflow == false`) unless whitelisted as ellipsis in §5.6; (d) Media, Mouse and Keys expose no `ScrollBy` action; (e) the status slot is ≤ 25% of H and ≤ 56dp at font > 1.3, with each tab's P0 at its minimum underneath (G1 regression: "Still looking" at font 2.0 on all four tabs); (f) T2 text never renders smaller than T1 text on the same screen | L2 |
 | AC-ANCHOR | Anchors stable across states | The same test records the bounds of the volume well, transport and rail in each card state and status-slot state: equal ±1dp | L2 |
 | AC-SHOTS | Visual matrix | `tools/app-shots/matrix.sh` (new): drives the emulator with `wm size/density` + `font_scale` over the matrix, light + dark; reviewed by eye per slice; the files stay local like `docs/ux` | L2 manual review |
 | AC-JOURNEY | Behaviour | `MediaJourney` rewritten: paths `media.classic` (BT), `media.nothing`, `media.playing`, `media.paused`, `media.screen-row`, `media.dead`. `MouseJourney`: `mouse.arrows`, `mouse.scroll-strip`, `mouse.three-finger-spaces`. `SpacesJourney` re-homed to Macros. `KeysJourney`: `keys.fnnav`. `FirstRun`: one primary per step | L2 |
@@ -627,14 +718,14 @@ Ordered. Each slice is one PR on `next-0.7` (or its successor) and ships green a
 | # | Slice | Contents | Effort | Tests / journeys that change |
 |---|---|---|---|---|
 | S0 | Measure first | Tap-count telemetry (Q8); JankStats hooks; `LayoutRulesTest` scaffold + `DeviceConfigurationOverride` matrix (expected to fail on Media today; mark xfail); `tools/app-shots/matrix.sh` | M | new `LayoutRulesTest`, `DiagnosticsTest` |
-| S1 | Shell | Wordmark out of the top bar; 48dp menu; pill truncation order; status slot (replaces Key-change / Denied / Searching cards) with M7; dead tokens + `Modifier.deadable()` (F7); Devices sheet disambiguator (F11) and error rows | M | `UxCardsTest` → `StatusSlotTest`, `HostsTest`, `ThemeTest`; journeys `reconnect.md` (RC rows that cite card text), `daily.md` DU-5/DU-6 |
+| S1 | Shell | Wordmark out of the top bar; 48dp menu; pill truncation order; status slot (replaces Key-change / Denied / Searching cards) with M7; dead tokens + `Modifier.deadable()` (F7); status-slot size limits and the Connection sheet (G1); Labs blockers moved into the slot, `VideoBridgeHint` removed (G8); menu summary counts helper + BT hosts (G4); page back stack returning to the menu sheet (G5); `Modifier.pressable()` on every non-`Cap` clickable; Devices sheet disambiguator (F11) and error rows | M-L | `UxCardsTest` → `StatusSlotTest`, `HostsTest`, `ThemeTest`, `NavigationTest` (back stack), `SettingsTest` (menu summary), `VideoBridgeJourney` (hint → slot); journeys `reconnect.md` (RC rows that cite card text), `daily.md` DU-5/DU-6 |
 | S2 | Media rebuild | `budget()` for Media; card states Classic / Nothing / Playing / Paused with M3-M6; profile slots; volume well; Screen row (M8); remove favourites, Spaces, dial, levers; now-playing decoupled from the notification setting (Q9); `SmartPanel` reduced to P5 chips + status message 8 | L | `MediaTest`, `MediaJourney` (S1-S12 rewritten), `smart-remote.md`, `media.md`, `daily.md` DU-14/DU-15/DU-17; AC-BUDGET, AC-CLIP for Media |
 | S3 | Start rule | Persist the last tab; §3.2 rule incl. resume ≥ 5 min; first-remote = Media | S | `NavigationTest` |
 | S4 | Mouse | Touchpad / Arrows toggle (M9); D-pad Arrows surface; scroll strip + Settings "Scroll strip" / "Hand"; 3-finger Spaces gestures (verify or add); joystick code deleted | M | `MouseTest`, new `MouseJourney` paths, `SettingsTest`; `spaces.md` (gesture path) |
-| S5 | Macros | Stars retired + one-time migration; adaptive columns; autosize names; bottom-anchored grid; Spaces only here; F9 card style; editor as a page with M11 | M | `MacrosTest`, `SpacesTest`, `MacrosJourney`, `SpacesJourney`, `macros.md`, `spaces.md` |
+| S5 | Macros | Stars retired + one-time migration; adaptive columns; autosize names; bottom-anchored grid; Spaces only here; F9 card style; editor as a lighter page with M11 (chord preview first, "More" disclosure, auto name and icon; G6/G7); header+grid as one bottom-anchored group (G3); 2 columns at font > 1.3 | M | `MacrosTest`, `SpacesTest`, `MacrosJourney`, `SpacesJourney`, `macros.md`, `spaces.md` |
 | S6 | Keys | Fn·Nav layer + layer key; text row moved down; hint only until the first arm | S-M | `KeysTest` |
 | S7 | First run | Top-aligned finder card; one primary per state (M22); reinstall copy behind the `knownDevice` protocol field (helper + `docs/protocol.md`); notifications removed from the gate and the first run; M12 shared transition into the pill | M | `FirstRunTest`, `FirstRunGateTest`, `NotifyAskTest`, `first-connect.md`, `setup-phone.md` (SP-14, SP-19), helper smoke for the new field |
-| S8 | Motion foundation | `MoteMotionScheme`; live reduced-motion observer; predictive back (`PredictiveBackHandler` on pages, manifest flag); theme crossfade (M16); pulse gating | S-M | AC-MOTION tests; `AccessibilityTest` unchanged |
+| S8 | Motion foundation | Haptic strength rule (tab `TICK`) + 5 category switches (new prefs keys; migrate the 3 old switches: Key presses → Keys and buttons + Navigation, Slider detents → Sliders and scrolling, Connect and disconnect → Connection and errors); `MoteMotionScheme`; live reduced-motion observer; predictive back (`PredictiveBackHandler` on pages, manifest flag); theme crossfade (M16); pulse gating | M | AC-MOTION tests; `SettingsTest` (Haptics page switches + migration); `AccessibilityTest` unchanged |
 | S9 | Notifications in context | Status-slot message 7; gate ask removed (ties to S7) | S | `NotifyAskTest`, `daily.md` DU-18 |
 | S10 | Visual pass (design) | Apply §7 + §9 to `design-language.md`, `tokens.json`, `gen.py`, the artboards; `tools/design-build.sh`; material tone-down in `theme/Material.kt` with draw caching; retire `flicker.js` | M-L | AC-PERF, readme shots regenerate via CI |
 | S11 | Labs fold | Web video into the card's video profile + chips; Open… stays in the top bar; TV mode unchanged | M | `video-bridge.md`, `open-tv.md`, `VideoBridgeJourney` |
@@ -642,12 +733,12 @@ Ordered. Each slice is one PR on `next-0.7` (or its successor) and ships green a
 
 Dependencies: S0 → S1 → S2 (S2 needs the status slot and the dead tokens). S3, S4, S5, S6 can run in parallel after S1 (disjoint files: `MouseScreen.kt`, `MacrosScreen.kt`, `KeysScreen.kt`). S7 and S9 go together. S8 can land any time after S1. S10 may start in parallel with S2 (design files only). Landscape is not scheduled (Q7).
 
-## Pending gaps.md
+## Pending phone capture
 
-`docs/ux/review-2026-11-16/gaps.md` did not exist when this spec was written. Re-check these items when it lands:
-- §4.4 paused state and Bluetooth-connected state;
-- §4.4 and §5.6 font 2.0;
-- §4.7 macro editor;
-- §4.9 Labs and settings pages;
-- §6.3 haptic strengths;
-- §6.1 motion timing on the real phone (AC-PERF baseline).
+`gaps.md` covered everything except what needs the physical phone (b7e39c2f was not attached). These items stay open:
+- §4.4: the paused state (art and time styling).
+- §4.4: the Bluetooth-connected screens (Media, Mouse, Keys, Macros over HID).
+- §6.1: motion timing on real hardware (tab switch, sheet open, jank; the AC-PERF baseline; F17 is unconfirmed).
+- §6.3: haptic primitive strengths.
+
+Recipe: gaps.md "Physical phone" (allowed taps only; ffmpeg frames at 30 fps).
