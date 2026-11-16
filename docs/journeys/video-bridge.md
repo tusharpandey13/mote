@@ -1,6 +1,6 @@
 # video-bridge: 11. Browser video bridge
 
-Artboard: `design/mote-v1/journey-video-bridge.html` (Preview (Labs)). Code: `android/.../labs/video/{VideoBridge,VideoState,WebVideoPanel}.kt`, `labs/Labs.kt`, `ui/App.kt:150-151,278`, `ui/MediaScreen.kt:71-76`; helper `Labs/Bridge.swift`, `Hub.swift:90,250`, `main.swift:68`; `extension/{manifest.json,background.js,content.js,popup.html,popup.js}`. Docs: `docs/labs/video-bridge.md`, `extension/README.md`.
+Artboard: `journey-video-bridge.html`, retired with the v1 canvas (tag `design-v1-final`; the 0.7 proposal is in `design/mote-v1`, see `docs/design/ui-spec.md`) (Preview (Labs)). Code: `android/.../labs/video/{VideoBridge,VideoState,WebVideoPanel}.kt`, `labs/Labs.kt`, `ui/App.kt:150-151,278`, `ui/MediaScreen.kt:71-76`; helper `Labs/Bridge.swift`, `Hub.swift:90,250`, `main.swift:68`; `extension/{manifest.json,background.js,content.js,popup.html,popup.js}`. Docs: `docs/labs/video-bridge.md`, `extension/README.md`.
 Test: `e2e/journeys` → `dev.mote.remote.journeys.VideoBridgeJourney` (one @Test per path below).
 
 ## Preconditions

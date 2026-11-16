@@ -1,6 +1,6 @@
 # live-screen: 12. Live screen
 
-Artboard: `design/mote-v1/journey-live-screen.html` (Preview (Labs)). Code: `android/.../labs/screen/LiveScreenPage.kt`, `ScreenProto.kt`, `labs/Labs.kt`, `ui/MenuScreens.kt:40,81-83`, `ui/App.kt:249`, `net/WsTransport.kt:121-122,282`; helper `Labs/LiveScreen.swift`, `Hub.swift:248,276-285`, `Config.swift` (`--fake-screen`, `labsLiveScreen`), `main.swift:69-72`, `MenuBar.swift:50-53,72-74,149-151,189-194`, `Injector.swift:202`. Docs: `docs/labs/live-screen.md`, `docs/design/design-language.md` (User journeys).
+Artboard: `journey-live-screen.html`, retired with the v1 canvas (tag `design-v1-final`; the 0.7 proposal is in `design/mote-v1`, see `docs/design/ui-spec.md`) (Preview (Labs)). Code: `android/.../labs/screen/LiveScreenPage.kt`, `ScreenProto.kt`, `labs/Labs.kt`, `ui/MenuScreens.kt:40,81-83`, `ui/App.kt:249`, `net/WsTransport.kt:121-122,282`; helper `Labs/LiveScreen.swift`, `Hub.swift:248,276-285`, `Config.swift` (`--fake-screen`, `labsLiveScreen`), `main.swift:69-72`, `MenuBar.swift:50-53,72-74,149-151,189-194`, `Injector.swift:202`. Docs: `docs/labs/live-screen.md`, `docs/design/design-language.md` (User journeys).
 Test: `e2e/journeys` → `dev.mote.remote.journeys.LiveScreenJourney` (one @Test per path below).
 
 ## Preconditions

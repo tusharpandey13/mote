@@ -1,6 +1,6 @@
 # open-tv: 10. Open on Mac and TV mode
 
-Artboard: `design/mote-v1/journey-open-tv.html` (Preview (Labs)). Code: `android/.../labs/open/OpenUi.kt`, `OpenTv.kt`, `OpenUrl.kt`, `Sites.kt`, `labs/Labs.kt`, `labs/LabsUi.kt`, `ui/App.kt:165,259,276,313`, `MainActivity.kt:29`, `AndroidManifest.xml:62-74` (ShareTarget alias), `net/WsTransport.kt:121-122,282`; helper `Labs/TvMode.swift`, `Hub.swift:97-106,249`, `MenuBar.swift:144-146,185-186`, `Injector.swift` (DRY lines). Docs: `docs/labs/open-tv.md`, `docs/design/design-language.md` (User journeys).
+Artboard: `journey-open-tv.html`, retired with the v1 canvas (tag `design-v1-final`; the 0.7 proposal is in `design/mote-v1`, see `docs/design/ui-spec.md`) (Preview (Labs)). Code: `android/.../labs/open/OpenUi.kt`, `OpenTv.kt`, `OpenUrl.kt`, `Sites.kt`, `labs/Labs.kt`, `labs/LabsUi.kt`, `ui/App.kt:165,259,276,313`, `MainActivity.kt:29`, `AndroidManifest.xml:62-74` (ShareTarget alias), `net/WsTransport.kt:121-122,282`; helper `Labs/TvMode.swift`, `Hub.swift:97-106,249`, `MenuBar.swift:144-146,185-186`, `Injector.swift` (DRY lines). Docs: `docs/labs/open-tv.md`, `docs/design/design-language.md` (User journeys).
 Test: `e2e/journeys` → `dev.mote.remote.journeys.OpenTvJourney` (one @Test per path below).
 
 ## Preconditions

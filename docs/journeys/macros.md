@@ -1,6 +1,6 @@
 # macros: 6. Macros
 
-Artboard: `design/mote-v1/journey-macros.html` (Shipped). Code: `android/.../ui/MacrosScreen.kt` (MacrosScreen, MacroTile, SpacesTile, MacroEditor, PointPicker), `data/Macro.kt` (defaults, migrate, run), `hid/Keys.kt` (Mod, Key), `ui/App.kt:211-218,279,281-286`, `ui/MediaScreen.kt:201-224` (FavouriteStrip), `ui/MouseScreen.kt:54-72` (pointer banner), `net/WsTransport.kt:249,277`, `net/Transport.kt` (Caps); helper `Injector.swift` (DRY key / clickAt). Docs: `docs/protocol.md` §key, §clickAt, `docs/design/design-language.md` §User journeys + checklist row "Macros grid…".
+Artboard: `journey-macros.html`, retired with the v1 canvas (tag `design-v1-final`; the 0.7 proposal is in `design/mote-v1`, see `docs/design/ui-spec.md`) (Shipped). Code: `android/.../ui/MacrosScreen.kt` (MacrosScreen, MacroTile, SpacesTile, MacroEditor, PointPicker), `data/Macro.kt` (defaults, migrate, run), `hid/Keys.kt` (Mod, Key), `ui/App.kt:211-218,279,281-286`, `ui/MediaScreen.kt:201-224` (FavouriteStrip), `ui/MouseScreen.kt:54-72` (pointer banner), `net/WsTransport.kt:249,277`, `net/Transport.kt` (Caps); helper `Injector.swift` (DRY key / clickAt). Docs: `docs/protocol.md` §key, §clickAt, `docs/design/design-language.md` §User journeys + checklist row "Macros grid…".
 Test: `e2e/journeys` → `dev.mote.remote.journeys.MacrosJourney` (one @Test per path below).
 
 ## Preconditions

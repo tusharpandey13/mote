@@ -1,6 +1,6 @@
 # smart-remote: 9. Smart remote
 
-Artboard: `design/mote-v1/journey-smart-remote.html` (Preview (Labs)). Code: `android/.../labs/context/{SmartRemote,SmartPanel,Rules,NowPlaying}.kt`, `labs/Labs.kt`, `labs/LabsBus.kt`, `ui/App.kt:239,278,285`, `ui/KeysScreen.kt:145`, `net/WsTransport.kt:121,282`; helper `Labs/Context.swift`, `Hub.swift:254`, `Injector.swift:69`. Docs: `docs/labs/context.md`.
+Artboard: `journey-smart-remote.html`, retired with the v1 canvas (tag `design-v1-final`; the 0.7 proposal is in `design/mote-v1`, see `docs/design/ui-spec.md`) (Preview (Labs)). Code: `android/.../labs/context/{SmartRemote,SmartPanel,Rules,NowPlaying}.kt`, `labs/Labs.kt`, `labs/LabsBus.kt`, `ui/App.kt:239,278,285`, `ui/KeysScreen.kt:145`, `net/WsTransport.kt:121,282`; helper `Labs/Context.swift`, `Hub.swift:254`, `Injector.swift:69`. Docs: `docs/labs/context.md`.
 Test: `e2e/journeys` → `dev.mote.remote.journeys.SmartRemoteJourney` (one @Test per path below).
 
 ## Preconditions

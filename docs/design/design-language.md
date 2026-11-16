@@ -1,5 +1,7 @@
 # mote design language v0.1
 
+> **0.7 note (2026-11-16):** [`ui-spec.md`](ui-spec.md) supersedes the screen, layout, navigation and motion sections of this file wherever they conflict (its §9 lists each one). The design canvas (`design/mote-v1`) now shows the v2 proposal generated from that spec; the old canvas is tagged `design-v1-final`. Tokens and materials below still apply until the later design-language rewrite.
+
 Android BT-HID remote for a Mac. One hand, in the dark, eyes on the Mac. **Touch and haptics are the UI; pixels are the confirmation.**
 
 ## 0. Research: take / reject

@@ -1,6 +1,6 @@
 # wifi-helper: 2. Wi-Fi / Tailscale connect
 
-Artboard: `design/mote-v1/journey-wifi-helper.html` (Next (0.6.0)). Code: `site/install.sh`, `android/.../pairing/ConnectUi.kt` (FindMacScreen, FindMacPanel, ConnectCard), `pairing/Finder.kt`, `pairing/Sweep.kt`, `pairing/InstantPairing.kt`, `pairing/Handshake.kt`, `pairing/FirstRun.kt`, `ui/App.kt`, `ui/HostsUi.kt` (HostPill), `helper/.../InstantPairing.swift`, `Proximity.swift`, `SetupWindow.swift`, `Hub.swift`, `MenuBar.swift` (showNewDevice), `main.swift`. Docs: `docs/pairing.md` §2, §4, §5.
+Artboard: `journey-wifi-helper.html`, retired with the v1 canvas (tag `design-v1-final`; the 0.7 proposal is in `design/mote-v1`, see `docs/design/ui-spec.md`) (Next (0.6.0)). Code: `site/install.sh`, `android/.../pairing/ConnectUi.kt` (FindMacScreen, FindMacPanel, ConnectCard), `pairing/Finder.kt`, `pairing/Sweep.kt`, `pairing/InstantPairing.kt`, `pairing/Handshake.kt`, `pairing/FirstRun.kt`, `ui/App.kt`, `ui/HostsUi.kt` (HostPill), `helper/.../InstantPairing.swift`, `Proximity.swift`, `SetupWindow.swift`, `Hub.swift`, `MenuBar.swift` (showNewDevice), `main.swift`. Docs: `docs/pairing.md` §2, §4, §5.
 Test: `e2e/journeys` → `dev.mote.remote.journeys.WifiHelperJourney` (one @Test per path below).
 
 Every failure branch of the same Connect card is specced once, in `connect-next.md`; this journey is the happy path from "helper just installed" plus the Tailscale-owner variant.

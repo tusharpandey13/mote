@@ -1,6 +1,6 @@
 # first-run-bt: 1. First run (Wi-Fi + Bluetooth)
 
-Artboard: `design/mote-v1/journey-first-run-bt.html` (Next (0.6.0)). Code (next-0.6): `android/.../ui/App.kt` (Root `setup` flag, `startScreen`, BtGateScreen), `pairing/FirstRun.kt`, `pairing/ConnectUi.kt` (FindMacScreen, FindMacPanel `savedBefore`, ConnectCard, BtStep), `pairing/BtSetup.kt`, `pairing/InstantPairing.kt`, `net/Net.kt` (`adoptTrusted`, `linkBt`), `ui/HostsUi.kt` (HostPill, HostSheet), helper `BtPair.swift`, `InstantPairing.swift` (`accept`). Docs: `docs/pairing.md` §5 + "Bluetooth HID setup", `docs/design/design-language.md` (coverage rows 1-2).
+Artboard: `journey-first-run-bt.html`, retired with the v1 canvas (tag `design-v1-final`; the 0.7 proposal is in `design/mote-v1`, see `docs/design/ui-spec.md`) (Next (0.6.0)). Code (next-0.6): `android/.../ui/App.kt` (Root `setup` flag, `startScreen`, BtGateScreen), `pairing/FirstRun.kt`, `pairing/ConnectUi.kt` (FindMacScreen, FindMacPanel `savedBefore`, ConnectCard, BtStep), `pairing/BtSetup.kt`, `pairing/InstantPairing.kt`, `net/Net.kt` (`adoptTrusted`, `linkBt`), `ui/HostsUi.kt` (HostPill, HostSheet), helper `BtPair.swift`, `InstantPairing.swift` (`accept`). Docs: `docs/pairing.md` §5 + "Bluetooth HID setup", `docs/design/design-language.md` (coverage rows 1-2).
 Test: `e2e/journeys` → `dev.mote.remote.journeys.FirstRunBtJourney` (one @Test per path below). Connect-step failures are journey `connect-next`.
 
 ## Preconditions

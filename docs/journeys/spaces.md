@@ -1,6 +1,6 @@
 # spaces: 5. Spaces
 
-Artboard: `design/mote-v1/journey-spaces.html` (Shipped). Code: `android/.../ui/Spaces.kt` (BtSpaces, helperSpaces, DisplayPick, DisplayIndicator, SpacesCarousel, SpaceCard, SpacesSheet, SpacesHint), `ui/MediaScreen.kt:69-95`, `ui/MacrosScreen.kt:105,131,186-198`, `net/WsTransport.kt:114-185`, `net/Spaces.kt`, `net/Proto.kt` (spaces*), `data/UiSettings.kt` (desktopCount, ctrlNumberShortcuts, spacesHintDone); helper `Spaces.swift` (fake spaces, goto, capture), `Hub.swift` (spaces.sub/thumb, input gate), `main.swift` (`display N`). Docs: `docs/protocol.md` §spaces (1.3/1.4) and §test flags (`--fake-spaces`), `docs/design/design-language.md` §User journeys.
+Artboard: `journey-spaces.html`, retired with the v1 canvas (tag `design-v1-final`; the 0.7 proposal is in `design/mote-v1`, see `docs/design/ui-spec.md`) (Shipped). Code: `android/.../ui/Spaces.kt` (BtSpaces, helperSpaces, DisplayPick, DisplayIndicator, SpacesCarousel, SpaceCard, SpacesSheet, SpacesHint), `ui/MediaScreen.kt:69-95`, `ui/MacrosScreen.kt:105,131,186-198`, `net/WsTransport.kt:114-185`, `net/Spaces.kt`, `net/Proto.kt` (spaces*), `data/UiSettings.kt` (desktopCount, ctrlNumberShortcuts, spacesHintDone); helper `Spaces.swift` (fake spaces, goto, capture), `Hub.swift` (spaces.sub/thumb, input gate), `main.swift` (`display N`). Docs: `docs/protocol.md` §spaces (1.3/1.4) and §test flags (`--fake-spaces`), `docs/design/design-language.md` §User journeys.
 Test: `e2e/journeys` → `dev.mote.remote.journeys.SpacesJourney` (one @Test per path below).
 
 ## Preconditions
