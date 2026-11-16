@@ -32,3 +32,6 @@ keystore.properties
 .claude/settings.local.json
 .claude/worktrees/
 docs/design/device-shots/
+
+# UX review screenshots: local only (real device names, size)
+docs/ux/**/*.png
