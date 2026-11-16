@@ -73,6 +73,19 @@
     finger2: '<circle ' + F + ' cx="8" cy="12" r="3"/><circle ' + F + ' cx="16" cy="12" r="3"/>',
     finger3: '<circle ' + F + ' cx="5.5" cy="12" r="2.6"/><circle ' + F + ' cx="12" cy="12" r="2.6"/><circle ' + F + ' cx="18.5" cy="12" r="2.6"/>',
     hold: '<circle ' + F + ' cx="12" cy="12" r="3"/><circle ' + S + ' cx="12" cy="12" r="7"/>',
+    // v2 (0.7 proposal)
+    pause: '<rect ' + F + ' x="6.5" y="5" width="4" height="14" rx="1.3"/><rect ' + F + ' x="13.5" y="5" width="4" height="14" rx="1.3"/>',
+    back10: s('M5.2 11.5A7 7 0 1 0 7.6 6.4') + s('M7.9 3.4v3.3H4.6') + '<text x="12.2" y="15.4" font-size="7.2" font-weight="700" text-anchor="middle" fill="currentColor" font-family="system-ui,sans-serif">10</text>',
+    fwd10: s('M18.8 11.5A7 7 0 1 1 16.4 6.4') + s('M16.1 3.4v3.3h3.3') + '<text x="11.8" y="15.4" font-size="7.2" font-weight="700" text-anchor="middle" fill="currentColor" font-family="system-ui,sans-serif">10</text>',
+    grip: '<circle ' + F + ' cx="9" cy="6.5" r="1.4"/><circle ' + F + ' cx="15" cy="6.5" r="1.4"/><circle ' + F + ' cx="9" cy="12" r="1.4"/><circle ' + F + ' cx="15" cy="12" r="1.4"/><circle ' + F + ' cx="9" cy="17.5" r="1.4"/><circle ' + F + ' cx="15" cy="17.5" r="1.4"/>',
+    sun: '<circle ' + S + ' cx="12" cy="12" r="3.6"/>' + s('M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4'),
+    alert: s('M12 4.2l8.6 15H3.4z') + s('M12 10v4') + '<circle ' + F + ' cx="12" cy="16.7" r="1"/>',
+    bell: s('M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5zM10 20.5h4'),
+    send: s('M12 19V6M6.5 11.5L12 6l5.5 5.5'),
+    touchpad: s('M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5zM4 15h16M12 15v5'),
+    dpadIc: s('M9.5 3.5h5v6h6v5h-6v6h-5v-6h-6v-5h6z'),
+    arrowLeft: s('M19 12H5.5M11 6.5L5.5 12l5.5 5.5'),
+    arrowRight: s('M5 12h13.5M13 6.5l5.5 5.5-5.5 5.5'),
     wifiBars: f('M3 19h3v-3H3zM8 19h3v-6H8zM13 19h3v-9h-3zM18 19h3V7h-3z'),
     battery: s('M3 9.5A2 2 0 0 1 5 7.5h12a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM21.5 10.5v3') + '<rect ' + F + ' x="5" y="9.5" width="10" height="5" rx="1"/>'
   };
