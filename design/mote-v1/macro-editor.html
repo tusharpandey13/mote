@@ -2,116 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Mote — Macro editor</title>
+<title>Mote — Macro editor · new (lighter)</title>
 <link rel="stylesheet" href="mote.css">
-<style>
-  .macros { display: flex; flex-direction: column; height: 100%; }
-  .mhead { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; }
-  .hint { margin-top: 4px; }
-  .edit-btn { height: 40px; padding: 0 14px 0 10px; border-radius: 13px; display: inline-flex; align-items: center; gap: 6px; font: 600 14px/1 var(--font-ui); color: var(--on-surface); }
-  .grid { margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-
-  .sheet { height: 742px; padding: 0 16px 28px; display: flex; flex-direction: column; }
-  .sh-head { display: flex; align-items: center; justify-content: space-between; height: 56px; margin-top: 2px; }
-  .sh-head .acts { display: flex; margin-right: -12px; }
-  .sh-head .fav { color: var(--accent); }
-  .sh-head .del { color: var(--danger); }
-  .lbl { color: var(--on-surface-subtle); margin: 12px 0 6px; display: block; }
-  .look { display: flex; align-items: center; gap: 14px; }
-  .look .prev { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; flex: none; color: var(--on-surface); }
-  .sw { display: flex; gap: 8px; }
-  .sw span { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 1px 2px rgba(0,0,0,.4); }
-  .sw .sel { box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--on-surface); }
-  .xy { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-  .xy .field { flex-direction: row; align-items: center; gap: 10px; }
-  .xy .ax { font: 600 13px/1 var(--font-ui); color: var(--on-surface-subtle); }
-  .xy .val { font: 600 20px/24px var(--font-ui); }
-  .xy .unit { margin-left: auto; font: 500 13px/1 var(--font-ui); color: var(--on-surface-subtle); }
-  .capture { margin-top: 8px; height: 52px; }
-  .pick-hint { margin-top: 8px; }
-  .caveat { margin-top: 8px; display: flex; gap: 8px; color: var(--on-surface-subtle); font: 400 13px/18px var(--font-ui); }
-  .caveat svg { margin-top: 1px; }
-  .trow { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
-  .trow .txt { flex: 1; }
-  .sheet .btn-primary { margin-top: auto; }
-</style>
 </head>
 <body>
-<div class="screen" data-dc-id="screen">
-  <div class="statusbar" data-dc-id="statusbar"><span>9:41</span><span class="sys"><i data-i="wifiBars" class="i16"></i><i data-i="battery" class="i20"></i></span></div>
-  <header class="topbar" data-dc-id="topbar">
-    <div class="pill raised" data-dc-id="connection-pill">
-      <span class="led" data-dc-id="pill-led"></span>
-      <span class="name" data-dc-id="pill-name">MacBook Pro</span>
-      <i data-i="chevDown" class="i20 chev" data-dc-id="pill-chevron"></i>
-    </div>
-    <div class="brand" data-dc-id="brand">
-      <span class="wordmark lit bulb" data-dc-id="wordmark"><span class="wm-spill" data-dc-id="wordmark-spill"></span><span class="wm-glow" aria-hidden="true">MOTE</span><span class="wm-core">MOTE</span><span class="wm-spec" aria-hidden="true">MOTE</span></span>
-      <div class="icon-btn" data-dc-id="menu"><i data-i="more" class="i20"></i></div>
-    </div>
-  </header>
-  <main class="content macros live" data-dc-id="macros-content">
-    <div class="mhead" data-dc-id="macros-header"><h1 class="t-headline">Macros</h1><div class="edit-btn raised" data-dc-id="macros-edit"><i data-i="edit" class="i20"></i>Edit</div></div>
-    <p class="t-body-s subtle hint" data-dc-id="macros-hint">Tap to run. Spaces opens the desktop picker. Use Edit to change, star or reorder. Shortcuts are set for MacBook Pro.</p>
-    <div class="grid" data-dc-id="macro-grid">
-      <div class="tile gesture" data-tint="indigo" data-dc-id="macro-next-space" style="grid-column: span 2">
-        <i data-i="starFill" class="i16 star on" data-dc-id="macro-next-space-star"></i>
-        <i data-i="spaces" class="ic"></i>
-        <div class="slide"><div style="flex:1"><div class="nm">Spaces</div><div class="ch">tap to pick a desktop</div></div><i data-i="chevRight" class="i20"></i></div>
-      </div>
-      <div class="tile" data-tint="slate" data-dc-id="macro-spotlight"><i data-i="star" class="i16 star" data-dc-id="macro-spotlight-star"></i><i data-i="search" class="ic"></i><div><div class="nm">Spotlight</div><div class="ch">⌘ space</div></div></div>
-      <div class="tile" data-tint="slate" data-dc-id="macro-esc"><i data-i="star" class="i16 star" data-dc-id="macro-esc-star"></i><i data-i="escape" class="ic"></i><div><div class="nm">Escape</div><div class="ch">esc</div></div></div>
-      <div class="tile" data-tint="indigo" data-dc-id="macro-mission"><i data-i="star" class="i16 star" data-dc-id="macro-mission-star"></i><i data-i="windows" class="ic"></i><div><div class="nm">Mission Control</div><div class="ch">⌃↑</div></div></div>
-      <div class="tile" data-tint="blue" data-dc-id="macro-screenshot"><i data-i="star" class="i16 star" data-dc-id="macro-screenshot-star"></i><i data-i="camera" class="ic"></i><div><div class="nm">Screenshot area</div><div class="ch">⌘⇧4</div></div></div>
-      <div class="tile" data-tint="cyan" data-dc-id="macro-open-safari"><i data-i="star" class="i16 star" data-dc-id="macro-open-safari-star"></i><i data-i="apps" class="ic"></i><div><div class="nm">Open Safari</div><div class="ch">3 steps</div></div></div>
-      <div class="tile confirm" data-dc-id="macro-lock-confirm"><i data-i="lock" class="ic"></i><div><div class="nm">Tap again</div><div class="ch">Lock screen</div></div></div>
-      <div class="tile" data-tint="magenta" data-dc-id="macro-force-quit"><i data-i="star" class="i16 star" data-dc-id="macro-force-quit-star"></i><i data-i="power" class="ic"></i><div><div class="nm">Force quit</div><div class="ch">⌥⌘esc</div></div></div>
-      <div class="tile" data-tint="slate" data-dc-id="macro-hide-others"><i data-i="star" class="i16 star" data-dc-id="macro-hide-others-star"></i><i data-i="windows" class="ic"></i><div><div class="nm">Hide others</div><div class="ch">⌥⌘H</div></div></div>
-      <div class="tile add" data-dc-id="macro-add"><i data-i="plus" class="i28"></i><span class="t-label" style="margin-top:6px">New macro</span></div>
-    </div>
-  </main>
-  <nav class="rail" data-dc-id="mode-rail">
-    <div class="track well" data-dc-id="rail-track">
-      <div class="seg" data-dc-id="rail-media"><i data-i="modeMedia"></i><span class="lb">Media</span></div>
-      <div class="seg" data-dc-id="rail-pad"><i data-i="modeMouse"></i><span class="lb">Mouse</span></div>
-      <div class="seg" data-dc-id="rail-keys"><i data-i="modeKeys"></i><span class="lb">Keys</span></div>
-      <div class="seg on raised" data-dc-id="rail-macros"><i data-i="modeMacros"></i><span class="lb">Macros</span></div>
-    </div>
-  </nav>
-  <div class="navbar"></div>
-  <div class="scrim" data-dc-id="scrim"></div>
-  <section class="sheet" data-dc-id="macro-editor-sheet">
-    <div class="handle" data-dc-id="sheet-handle"></div>
-    <div class="sh-head">
-      <h2 class="t-headline" data-dc-id="editor-title">Edit macro</h2>
-      <div class="acts"><div class="icon-btn fav" data-dc-id="editor-favourite"><i data-i="starFill"></i></div><div class="icon-btn del" data-dc-id="editor-delete"><i data-i="trash"></i></div></div>
-    </div>
-    <span class="t-caps lbl">Name</span>
-    <div class="field" data-dc-id="field-name"><span class="t-title">Click Join button</span></div>
-    <span class="t-caps lbl">Look</span>
-    <div class="look" data-dc-id="field-look">
-      <div class="prev raised" data-tint="teal" data-dc-id="icon-picker"><i data-i="click"></i></div>
-      <div class="sw" data-dc-id="tint-swatches"><span class="" style="background:var(--tint)" data-tint="blue"></span><span class="" style="background:var(--tint)" data-tint="indigo"></span><span class="" style="background:var(--tint)" data-tint="violet"></span><span class="" style="background:var(--tint)" data-tint="magenta"></span><span class="sel" style="background:var(--tint)" data-tint="teal"></span><span class="" style="background:var(--tint)" data-tint="cyan"></span><span class="" style="background:var(--tint)" data-tint="slate"></span><span class="" style="background:var(--tint)" data-tint="sand"></span></div>
-    </div>
-    <span class="t-caps lbl">Action</span>
-    <div class="seg-ctl well" data-dc-id="action-type"><div>Shortcut</div><div>Text</div><div>Sequence</div><div class="on raised" data-dc-id="action-click">Click</div></div>
-
-    <div class="xy" data-dc-id="click-point">
-      <div class="field focus" data-dc-id="click-x"><span class="ax">X</span><span class="val">1184</span><span class="unit">px</span></div>
-      <div class="field" data-dc-id="click-y"><span class="ax">Y</span><span class="val">742</span><span class="unit">px</span></div>
-    </div>
-    <div class="btn-secondary raised capture" data-dc-id="click-capture"><i data-i="target"></i>Capture pointer position</div>
-    <p class="t-body-s muted pick-hint" data-dc-id="click-pick-hint">Move the pointer to the spot on MacBook Pro, then tap Capture. Or type the coordinates.</p>
-    <p class="caveat" data-dc-id="click-caveat"><i data-i="info" class="i16"></i><span>Approximate. Mote moves the pointer to the top-left corner first, then by this offset, so pointer acceleration can shift it a little. The optional Mac helper makes it exact.</span></p>
-
-    <div class="trow" data-dc-id="confirm-toggle">
-      <div class="txt"><div class="t-label">Confirm before run</div><div class="t-body-s subtle">First tap arms, second tap runs</div></div>
-      <div class="switch" data-dc-id="confirm-switch"></div>
-    </div>
-    <div class="btn-primary accent-cap" data-dc-id="editor-save"><i data-i="check"></i>Save macro</div>
-  </section>
-</div>
+<div class="screen page" data-dc-id="screen" style="--w:412px;--h:915px;--t1:1.0;--t2:1.0;--t3:1.0"><div class="statusbar" data-dc-id="statusbar"><span>9:41</span><span class="sys"><i data-i="wifiBars" class="i16"></i><i data-i="battery" class="i20"></i></span></div><header class="phead" data-dc-id="page-head"><div class="icon-btn" data-dc-id="back"><i data-i="chevLeft" class=""></i></div><div class="t-title">New macro</div></header><div class="pbody" data-dc-id="page-body"><div class="preview well" data-dc-id="chord-preview"><div class="big">⌘⇧4</div><div class="note">Live preview</div></div><div class="lbl">Shortcut</div><div class="modchips" data-dc-id="mod-chips"><div class="flat" data-dc-id="chip-ctrl"><span class="g">⌃</span><span class="n">control</span></div><div class="flat" data-dc-id="chip-opt"><span class="g">⌥</span><span class="n">option</span></div><div class="raised" data-dc-id="chip-shift"><span class="g">⇧</span><span class="n">shift</span></div><div class="raised" data-dc-id="chip-cmd"><span class="g">⌘</span><span class="n">command</span></div></div><div style="margin-top:8px"><div class="field well val focus" data-dc-id="key-field">4</div></div><div class="specials" data-dc-id="special-keys"><div class="flat">esc</div><div class="flat">tab</div><div class="flat">⏎</div><div class="flat">⌫</div><div class="flat">space</div><div class="flat">←</div><div class="flat">→</div><div class="flat">↑</div><div class="flat">↓</div><div class="flat">F1</div><div class="flat">F2</div></div><div class="lbl">Name</div><div class="field well" data-dc-id="name-field" style="color:var(--on-surface-muted)">⌘⇧4</div><div class="note" style="padding:6px 4px 0">Named after the shortcut until you type a name.</div><div class="disclose" data-dc-id="more"><i data-i="chevDown" class="i20 muted"></i><div class="tx" style="flex:1"><div class="t-label">More</div><div class="note">Icon, click at point, confirm before run</div></div></div></div><div class="pfoot" data-dc-id="page-foot"><div class="btn prim" data-dc-id="save">Save</div></div><div class="navbar"></div></div>
 <script src="icons.js"></script>
-<script src="flicker.js"></script>
 </body>
 </html>

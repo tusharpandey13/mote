@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "title": "mote v1",
+  "title": "mote v2 (0.7 proposal)",
   "kind": "prototype",
-  "description": "Mote, an Android Bluetooth-HID remote for any BT host (Mac first). Revision 2: light (silver aluminium) is the default theme, with dark (titanium) as a variant. One material family: soft-touch caps, recessed wells, dark-anodised primary cap with LED legend, noise texture. Tokens in mote.css; rules in docs/design/design-language.md.",
+  "description": "Mote 0.7 UI proposal (canvas v2), generated from docs/design/ui-spec.md: one job per tab, anchored primaries with one contextual slot, a status slot under the top bar, the adaptive budget per size class and font, and the toned-down material (plastic caps, one metal play cap, rubber D-pad). Light is the default theme, dark the variant. The v1 canvas is tagged design-v1-final. Tokens in mote.css; rules in docs/design/ui-spec.md.",
   "artboards": [
     {
       "id": "media-light",
-      "title": "1 Media (light, default)",
+      "title": "Media · playing (light)",
       "file": "media-light.html",
       "width": 412,
       "height": 915,
@@ -14,299 +14,434 @@
     },
     {
       "id": "media",
-      "title": "1 Media (dark variant)",
+      "title": "Media · playing (dark)",
       "file": "media.html",
       "width": 412,
       "height": 915,
       "group": "media"
     },
     {
-      "id": "menu-sheet",
-      "title": "1 Menu sheet",
-      "file": "menu-sheet.html",
+      "id": "media-nothing-light",
+      "title": "Media · nothing playing (light)",
+      "file": "media-nothing-light.html",
       "width": 412,
       "height": 915,
       "group": "media"
     },
     {
-      "id": "settings",
-      "title": "1 Settings (from menu)",
-      "file": "settings.html",
+      "id": "media-paused-light",
+      "title": "Media · paused (light)",
+      "file": "media-paused-light.html",
       "width": 412,
       "height": 915,
       "group": "media"
     },
     {
-      "id": "haptics",
-      "title": "1 Haptics (from menu)",
-      "file": "haptics.html",
+      "id": "media-classic-light",
+      "title": "Media · Bluetooth only, Classic transport (light)",
+      "file": "media-classic-light.html",
       "width": 412,
       "height": 915,
       "group": "media"
     },
     {
-      "id": "spaces-carousel",
-      "title": "1 Spaces carousel (Bluetooth + helper)",
-      "file": "spaces-carousel.html",
+      "id": "media-screen-light",
+      "title": "Media · Screen row expanded (light)",
+      "file": "media-screen-light.html",
       "width": 412,
       "height": 915,
       "group": "media"
     },
     {
-      "id": "dpad-press",
-      "title": "1 D-pad joystick states (rest, deflected, pressed)",
-      "file": "dpad-press.html",
+      "id": "media-nothing",
+      "title": "Media · nothing playing (dark)",
+      "file": "media-nothing.html",
       "width": 412,
-      "height": 560,
+      "height": 915,
       "group": "media"
+    },
+    {
+      "id": "media-paused",
+      "title": "Media · paused (dark)",
+      "file": "media-paused.html",
+      "width": 412,
+      "height": 915,
+      "group": "media"
+    },
+    {
+      "id": "media-classic",
+      "title": "Media · Bluetooth only, Classic transport (dark)",
+      "file": "media-classic.html",
+      "width": 412,
+      "height": 915,
+      "group": "media"
+    },
+    {
+      "id": "media-screen",
+      "title": "Media · Screen row expanded (dark)",
+      "file": "media-screen.html",
+      "width": 412,
+      "height": 915,
+      "group": "media"
+    },
+    {
+      "id": "media-video-light",
+      "title": "Media · video profile + Labs chips (light)",
+      "file": "media-video-light.html",
+      "width": 412,
+      "height": 915,
+      "group": "media"
+    },
+    {
+      "id": "media-c",
+      "title": "Media · 360x640 (C)",
+      "file": "media-c.html",
+      "width": 360,
+      "height": 640,
+      "group": "sizes"
+    },
+    {
+      "id": "media-m",
+      "title": "Media · 412x915 (M)",
+      "file": "media-m.html",
+      "width": 412,
+      "height": 915,
+      "group": "sizes"
+    },
+    {
+      "id": "media-e",
+      "title": "Media · 412x1000 (E)",
+      "file": "media-e.html",
+      "width": 412,
+      "height": 1000,
+      "group": "sizes"
+    },
+    {
+      "id": "media-c-screen",
+      "title": "Media · 360x640, Screen expanded",
+      "file": "media-c-screen.html",
+      "width": 360,
+      "height": 640,
+      "group": "sizes"
+    },
+    {
+      "id": "media-font13",
+      "title": "Media · font 1.3",
+      "file": "media-font13.html",
+      "width": 412,
+      "height": 915,
+      "group": "sizes"
+    },
+    {
+      "id": "media-font20",
+      "title": "Media · font 2.0",
+      "file": "media-font20.html",
+      "width": 412,
+      "height": 915,
+      "group": "sizes"
+    },
+    {
+      "id": "media-font20-slot",
+      "title": "Media · font 2.0 + status slot (56dp cap)",
+      "file": "media-font20-slot.html",
+      "width": 412,
+      "height": 915,
+      "group": "sizes"
     },
     {
       "id": "pad",
-      "title": "2 Mouse",
+      "title": "Mouse · Touchpad (light)",
       "file": "pad.html",
       "width": 412,
       "height": 915,
-      "group": "pad"
+      "group": "mouse"
     },
     {
-      "id": "pad-landscape",
-      "title": "2 Mouse (landscape, drag lock on)",
-      "file": "pad-landscape.html",
-      "width": 915,
-      "height": 412,
-      "group": "pad"
+      "id": "pad-dark",
+      "title": "Mouse · Touchpad (dark)",
+      "file": "pad-dark.html",
+      "width": 412,
+      "height": 915,
+      "group": "mouse"
+    },
+    {
+      "id": "mouse-arrows",
+      "title": "Mouse · Arrows (light)",
+      "file": "mouse-arrows.html",
+      "width": 412,
+      "height": 915,
+      "group": "mouse"
+    },
+    {
+      "id": "mouse-arrows-dark",
+      "title": "Mouse · Arrows (dark)",
+      "file": "mouse-arrows-dark.html",
+      "width": 412,
+      "height": 915,
+      "group": "mouse"
     },
     {
       "id": "keys",
-      "title": "3 Keys (cmd armed, shift locked)",
+      "title": "Keys · Letters, ⌘ armed",
       "file": "keys.html",
       "width": 412,
       "height": 915,
       "group": "keys"
     },
     {
+      "id": "keys-fnnav",
+      "title": "Keys · Fn·Nav layer",
+      "file": "keys-fnnav.html",
+      "width": 412,
+      "height": 915,
+      "group": "keys"
+    },
+    {
+      "id": "keys-dark",
+      "title": "Keys · Letters (dark)",
+      "file": "keys-dark.html",
+      "width": 412,
+      "height": 915,
+      "group": "keys"
+    },
+    {
       "id": "macros",
-      "title": "4 Macros grid",
+      "title": "Macros · grid with Spaces",
       "file": "macros.html",
       "width": 412,
       "height": 915,
       "group": "macros"
     },
     {
+      "id": "macros-edit",
+      "title": "Macros · Edit mode",
+      "file": "macros-edit.html",
+      "width": 412,
+      "height": 915,
+      "group": "macros"
+    },
+    {
+      "id": "spaces-sheet",
+      "title": "Macros · Spaces sheet",
+      "file": "spaces-sheet.html",
+      "width": 412,
+      "height": 915,
+      "group": "macros"
+    },
+    {
       "id": "macro-editor",
-      "title": "4 Macro editor (Click at point)",
+      "title": "Macro editor · new (lighter)",
       "file": "macro-editor.html",
       "width": 412,
       "height": 915,
       "group": "macros"
     },
     {
-      "id": "macro-running",
-      "title": "4 Macro running (Screenshot area)",
-      "file": "macro-running.html",
+      "id": "macro-editor-empty",
+      "title": "Macro editor · empty, Save disabled",
+      "file": "macro-editor-empty.html",
       "width": 412,
       "height": 915,
       "group": "macros"
     },
     {
-      "id": "disconnected",
-      "title": "5 Disconnected (auto-search)",
-      "file": "disconnected.html",
+      "id": "macro-editor-more",
+      "title": "Macro editor · editing, More open",
+      "file": "macro-editor-more.html",
       "width": 412,
       "height": 915,
-      "group": "connection"
+      "group": "macros"
     },
     {
       "id": "device-picker",
-      "title": "5 Device picker",
+      "title": "Devices sheet (from the pill)",
       "file": "device-picker.html",
       "width": 412,
       "height": 915,
-      "group": "connection"
+      "group": "shell"
     },
     {
-      "id": "pairing",
-      "title": "5 Pairing",
-      "file": "pairing.html",
+      "id": "status-looking",
+      "title": "Status slot · still looking (104dp)",
+      "file": "status-looking.html",
       "width": 412,
       "height": 915,
-      "group": "connection"
+      "group": "shell"
     },
     {
-      "id": "journeys-index",
-      "title": "Journeys index",
-      "file": "journeys-index.html",
+      "id": "connection-sheet",
+      "title": "Connection sheet (from the slot's Why?)",
+      "file": "connection-sheet.html",
+      "width": 412,
+      "height": 915,
+      "group": "shell"
+    },
+    {
+      "id": "status-denied",
+      "title": "Status slot · denied (refusal)",
+      "file": "status-denied.html",
+      "width": 412,
+      "height": 915,
+      "group": "shell"
+    },
+    {
+      "id": "disconnected",
+      "title": "Disconnected · dead treatment (Mouse)",
+      "file": "disconnected.html",
+      "width": 412,
+      "height": 915,
+      "group": "shell"
+    },
+    {
+      "id": "menu-sheet",
+      "title": "Menu sheet (⋯)",
+      "file": "menu-sheet.html",
+      "width": 412,
+      "height": 915,
+      "group": "shell"
+    },
+    {
+      "id": "pill-states",
+      "title": "Host pill states",
+      "file": "pill-states.html",
+      "width": 412,
+      "group": "shell"
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "file": "settings.html",
+      "width": 412,
+      "height": 915,
+      "group": "settings"
+    },
+    {
+      "id": "haptics",
+      "title": "Haptics",
+      "file": "haptics.html",
+      "width": 412,
+      "height": 915,
+      "group": "settings"
+    },
+    {
+      "id": "settings-dark",
+      "title": "Settings (dark)",
+      "file": "settings-dark.html",
+      "width": 412,
+      "height": 915,
+      "group": "settings"
+    },
+    {
+      "id": "firstrun-gate",
+      "title": "Bluetooth gate",
+      "file": "firstrun-gate.html",
+      "width": 412,
+      "height": 915,
+      "group": "first-run"
+    },
+    {
+      "id": "firstrun-searching",
+      "title": "Find your Mac · looking",
+      "file": "firstrun-searching.html",
+      "width": 412,
+      "height": 915,
+      "group": "first-run"
+    },
+    {
+      "id": "firstrun-found",
+      "title": "Find your Mac · found",
+      "file": "firstrun-found.html",
+      "width": 412,
+      "height": 915,
+      "group": "first-run"
+    },
+    {
+      "id": "firstrun-allow",
+      "title": "Allow and connect (nearby check)",
+      "file": "firstrun-allow.html",
+      "width": 412,
+      "height": 915,
+      "group": "first-run"
+    },
+    {
+      "id": "firstrun-waiting",
+      "title": "Waiting for Allow on the Mac",
+      "file": "firstrun-waiting.html",
+      "width": 412,
+      "height": 915,
+      "group": "first-run"
+    },
+    {
+      "id": "firstrun-connected",
+      "title": "Connected · Bluetooth backup offer",
+      "file": "firstrun-connected.html",
+      "width": 412,
+      "height": 915,
+      "group": "first-run"
+    },
+    {
+      "id": "motion-card",
+      "title": "M3 · media card in/out",
+      "file": "motion-card.html",
+      "width": 1520,
+      "height": 680,
+      "group": "motion"
+    },
+    {
+      "id": "motion-status",
+      "title": "M7 · status slot in/out",
+      "file": "motion-status.html",
+      "width": 1520,
+      "height": 680,
+      "group": "motion"
+    },
+    {
+      "id": "motion-screen-row",
+      "title": "M8 · brightness expand",
+      "file": "motion-screen-row.html",
+      "width": 1000,
+      "height": 680,
+      "group": "motion"
+    },
+    {
+      "id": "motion-tab",
+      "title": "M1/M2 · tab switch",
+      "file": "motion-tab.html",
+      "width": 1520,
+      "height": 680,
+      "group": "motion"
+    },
+    {
+      "id": "motion-editor",
+      "title": "M11 · macro editor from its tile",
+      "file": "motion-editor.html",
+      "width": 1520,
+      "height": 680,
+      "group": "motion"
+    },
+    {
+      "id": "flow-play",
+      "title": "Open the app, nothing playing, Play",
+      "file": "flow-play.html",
+      "width": 1100,
+      "height": 680,
+      "group": "flows"
+    },
+    {
+      "id": "flow-first-run",
+      "title": "First run",
+      "file": "flow-first-run.html",
       "width": 1600,
-      "height": 1960,
-      "group": "journeys-shipped"
+      "height": 680,
+      "group": "flows"
     },
     {
-      "id": "journey-first-run-bt",
-      "title": "J1 First run (Wi-Fi + Bluetooth)",
-      "file": "journey-first-run-bt.html",
-      "width": 2255,
-      "height": 2695,
-      "group": "journeys-next"
-    },
-    {
-      "id": "journey-wifi-helper",
-      "title": "J2 Wi-Fi / Tailscale connect",
-      "file": "journey-wifi-helper.html",
-      "width": 1722,
-      "height": 1473,
-      "group": "journeys-next"
-    },
-    {
-      "id": "journey-tailscale",
-      "title": "J3 Tailscale",
-      "file": "journey-tailscale.html",
-      "width": 1600,
-      "height": 1000,
-      "group": "journeys-shipped"
-    },
-    {
-      "id": "journey-reconnect",
-      "title": "J4 Reconnect and disconnected",
-      "file": "journey-reconnect.html",
-      "width": 1600,
-      "height": 1000,
-      "group": "journeys-shipped"
-    },
-    {
-      "id": "journey-spaces",
-      "title": "J5 Spaces",
-      "file": "journey-spaces.html",
-      "width": 1748,
-      "height": 1000,
-      "group": "journeys-shipped"
-    },
-    {
-      "id": "journey-macros",
-      "title": "J6 Macros",
-      "file": "journey-macros.html",
-      "width": 1836,
-      "height": 1000,
-      "group": "journeys-shipped"
-    },
-    {
-      "id": "journey-media",
-      "title": "J7 Media controls",
-      "file": "journey-media.html",
-      "width": 2624,
-      "height": 1000,
-      "group": "journeys-shipped"
-    },
-    {
-      "id": "journey-instant-pairing",
-      "title": "J8 Instant pairing (Labs)",
-      "file": "journey-instant-pairing.html",
-      "width": 1812,
-      "height": 1000,
-      "group": "journeys-labs"
-    },
-    {
-      "id": "journey-smart-remote",
-      "title": "J9 Smart remote (Labs)",
-      "file": "journey-smart-remote.html",
-      "width": 1980,
-      "height": 1000,
-      "group": "journeys-labs"
-    },
-    {
-      "id": "journey-open-tv",
-      "title": "J10 Open on Mac and TV mode (Labs)",
-      "file": "journey-open-tv.html",
-      "width": 2030,
-      "height": 1000,
-      "group": "journeys-labs"
-    },
-    {
-      "id": "journey-video-bridge",
-      "title": "J11 Browser video bridge (Labs)",
-      "file": "journey-video-bridge.html",
-      "width": 1600,
-      "height": 1000,
-      "group": "journeys-labs"
-    },
-    {
-      "id": "journey-live-screen",
-      "title": "J12 Live screen (Labs)",
-      "file": "journey-live-screen.html",
-      "width": 1735,
-      "height": 1000,
-      "group": "journeys-labs"
-    },
-    {
-      "id": "journey-setup-mac",
-      "title": "A Mac setup",
-      "file": "journey-setup-mac.html",
-      "width": 3234,
-      "height": 2997,
-      "group": "journeys-shipped"
-    },
-    {
-      "id": "journey-mac-update",
-      "title": "A2 Mac: login, Tailscale, update, uninstall",
-      "file": "journey-mac-update.html",
-      "width": 2426,
-      "height": 1394,
-      "group": "journeys-shipped"
-    },
-    {
-      "id": "journey-setup-phone",
-      "title": "B Phone setup",
-      "file": "journey-setup-phone.html",
-      "width": 2042,
-      "height": 2149,
-      "group": "journeys-shipped"
-    },
-    {
-      "id": "journey-connect-now",
-      "title": "C Code pairing (legacy 0.4.0, being replaced)",
-      "file": "journey-connect-now.html",
-      "width": 1923,
-      "height": 2149,
-      "group": "journeys-legacy"
-    },
-    {
-      "id": "journey-bt-quirks",
-      "title": "C2 Bluetooth quirks and stale pairing",
-      "file": "journey-bt-quirks.html",
-      "width": 1807,
-      "height": 1455,
-      "group": "journeys-shipped"
-    },
-    {
-      "id": "journey-connect-next",
-      "title": "D Connect: every branch (0.6.0)",
-      "file": "journey-connect-next.html",
-      "width": 1600,
-      "height": 3900,
-      "group": "journeys-next"
-    },
-    {
-      "id": "journey-daily",
-      "title": "E Daily use and reconnect",
-      "file": "journey-daily.html",
-      "width": 1600,
-      "height": 2828,
-      "group": "journeys-shipped"
-    },
-    {
-      "id": "journey-recovery",
-      "title": "F Recovery and management",
-      "file": "journey-recovery.html",
-      "width": 1790,
-      "height": 2807,
-      "group": "journeys-shipped"
-    },
-    {
-      "id": "journey-settings",
-      "title": "G Settings and customisation",
-      "file": "journey-settings.html",
-      "width": 2316,
-      "height": 1000,
-      "group": "journeys-shipped"
+      "id": "flow-reconnect",
+      "title": "The Mac went away",
+      "file": "flow-reconnect.html",
+      "width": 1100,
+      "height": 680,
+      "group": "flows"
     }
   ]
 }
